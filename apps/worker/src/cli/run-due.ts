@@ -30,7 +30,7 @@ async function main() {
     return;
   }
 
-  const flows = typeof args.flow === "string" ? [await loadFlow(db, args.flow)] : (await loadActiveFlows(db)).filter((f) => isDue(f.schedule_cron, f.last_run_at));
+  const flows = typeof args.flow === "string" ? [await loadFlow(db, args.flow)] : fairOrder((await loadActiveFlows(db)).filter((f) => isDue(f.schedule_cron, f.last_run_at)));
   const limit = Number(process.env.FLOWGUARD_MAX_RUNS_PER_TICK || 20);
   console.log(`run-due: ${flows.length} flow(s) due${flows.length > limit ? `, running first ${limit}` : ""}`);
   if (args.plan) {
@@ -58,6 +58,23 @@ async function main() {
   // Flow failures are reported via Slack/DB; the job itself only fails on infrastructure errors.
   console.log(`run-due: done, ${failed} failing flow(s).`);
   await runCleanup(db);
+}
+
+/**
+ * Who runs first when more flows are due than one tick can handle (FLOWGUARD_MAX_RUNS_PER_TICK).
+ * Without an order the database returns rows in any order, so the same flows could win every
+ * hour and others never run. Here: the longest-waiting flow first within each workspace, and
+ * workspaces take turns, so one customer with many flows can't push everyone else out.
+ */
+export function fairOrder<T extends { workspace_id: string; last_run_at?: string | null }>(due: T[]): T[] {
+  const waited = (f: T) => (f.last_run_at ? Date.parse(f.last_run_at) : 0); // never run = waited longest
+  const byWs = new Map<string, T[]>();
+  for (const f of [...due].sort((a, b) => waited(a) - waited(b))) byWs.set(f.workspace_id, [...(byWs.get(f.workspace_id) ?? []), f]);
+  // Workspaces whose oldest flow has waited longest go first in each round.
+  const queues = [...byWs.values()];
+  const out: T[] = [];
+  while (queues.some((q) => q.length)) for (const q of queues) { const next = q.shift(); if (next) out.push(next); }
+  return out;
 }
 
 async function runCleanup(db: NonNullable<ReturnType<typeof supabaseFromEnv>>) {

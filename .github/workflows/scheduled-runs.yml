@@ -22,8 +22,12 @@ on:
         description: "Run a single flow now (leave empty to run all due flows)"
         required: false
 
+# GitHub keeps only ONE pending run per concurrency group and cancels older pending ones.
+# With a single shared group, several customers pressing "Run now" while the hourly tick runs
+# would silently lose all but the last click. So: hourly ticks share one group (never two at
+# once), and each flow's manual runs get their own (double-clicks on the same flow collapse).
 concurrency:
-  group: scheduled-runs
+  group: scheduled-runs-${{ github.event.inputs.flow_id || 'cron' }}
   cancel-in-progress: false
 
 jobs:

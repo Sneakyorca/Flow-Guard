@@ -5,13 +5,19 @@ import { checkScanUrl, isPrivateIp } from "@flowguard/shared";
 import { dispatchWorkflow } from "@/lib/github-dispatch";
 import { getSupabaseAdmin } from "@/lib/supabase/server";
 
-const IP_WINDOW_MS = 3 * 60_000;   // one scan per IP every 3 minutes
+// Mobile networks (MTN, Airtel, Glo…) put many customers behind one shared IP address (CGNAT),
+// so a strict one-per-IP rule locks strangers out of each other's scans. Allow a small burst.
+const IP_WINDOW_MS = 10 * 60_000;  // per IP: at most IP_MAX scans in 10 minutes
+const IP_MAX = 3;
 const URL_REUSE_MS = 10 * 60_000;  // same URL within 10 minutes → show that scan
-const HOURLY_CAP = 20;             // whole site, protects the free GitHub Actions minutes
+// Whole site, per hour. The repo is public, so GitHub Actions minutes are free; this guards
+// GitHub's 20-concurrent-job limit for free accounts and the shared Supabase storage.
+const HOURLY_CAP = 60;
 
 function clientIp(req: Request): string {
-  // Vercel sets x-forwarded-for; the first entry is the visitor.
-  return req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || req.headers.get("x-real-ip") || "unknown";
+  // On Vercel, x-real-ip is set by the edge and can't be supplied by the visitor;
+  // x-forwarded-for's first entry is the same address. Fall back to it elsewhere.
+  return req.headers.get("x-real-ip")?.trim() || req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || "unknown";
 }
 
 /**
@@ -47,7 +53,7 @@ export async function POST(req: Request) {
   if (recent) return NextResponse.json({ token: recent.share_token, reused: true });
 
   const { count: mine } = await admin.from("public_scans").select("id", { count: "exact", head: true }).eq("requester_ip_hash", ipHash).gte("created_at", since(IP_WINDOW_MS));
-  if ((mine ?? 0) > 0) return NextResponse.json({ message: "One scan every few minutes, please. Try again shortly." }, { status: 429 });
+  if ((mine ?? 0) >= IP_MAX) return NextResponse.json({ message: "A few scans have just been run from your network. Try again in about 10 minutes." }, { status: 429 });
   const { count: hour } = await admin.from("public_scans").select("id", { count: "exact", head: true }).gte("created_at", since(3_600_000));
   if ((hour ?? 0) >= HOURLY_CAP) return NextResponse.json({ message: "Lots of people are scanning right now. Try again in a few minutes." }, { status: 429 });
 
