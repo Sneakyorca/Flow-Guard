@@ -4,6 +4,7 @@ import { notFound } from "next/navigation";
 import { cache } from "react";
 import { AppShell } from "@/components/shell";
 import { PublicHeader } from "@/components/public-header";
+import { redactDeep, redactSecrets } from "@flowguard/shared";
 import { ToastProvider } from "@/components/toast";
 import { LandingFooter } from "@/components/scanner";
 import { getLiveData } from "@/lib/live";
@@ -19,7 +20,7 @@ export async function generateMetadata({ params }: { params: Promise<{ runId: st
   if (!data) return { title: "Replay not found", robots: { index: false } };
   const verb = data.status === "FAILED" ? "failed" : "passed";
   const title = `${data.flowName} ${verb} on ${data.domain}`;
-  const description = data.status === "FAILED" ? `${data.summaryTitle}. Watch the recording, the failing step and the errors.` : data.summaryBody;
+  const description = redactSecrets(data.status === "FAILED" ? `${data.summaryTitle}. Watch the recording, the failing step and the errors.` : data.summaryBody);
   return {
     title,
     description,
@@ -62,7 +63,8 @@ export default async function ReplayPage({ params }: { params: Promise<{ runId: 
         <p className="public-note">
           {data.source === "demo" ? "A sample failure, so you can see what an Oluso replay looks like." : "Someone shared this Oluso run with you. You can see this one run and nothing else from their account."}
         </p>
-        <ReplayView data={data} shareId={runId} mode="public" />
+        {/* Anyone with the link sees this: mask passwords, card numbers and tokens. The owner's view above is unmasked. */}
+        <ReplayView data={redactDeep(data)} shareId={runId} mode="public" />
         <section className="cta-band" aria-labelledby="cta-h">
           <div>
             <h2 id="cta-h">Get a recording like this when your own site breaks</h2>

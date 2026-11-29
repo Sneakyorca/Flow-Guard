@@ -1,3 +1,4 @@
+import { redactSecrets } from "@flowguard/shared";
 import { ImageResponse } from "next/og";
 import { BRAND } from "@/lib/brand";
 import { OG_SIZE, OgFrame, ogFonts } from "@/lib/og";
@@ -17,7 +18,8 @@ export default async function Image({ params }: { params: Promise<{ runId: strin
   }
   const failed = data.status === "FAILED";
   const tone = failed ? BRAND.bad : BRAND.ok;
-  const title = data.summaryTitle.length > 90 ? `${data.summaryTitle.slice(0, 87)}…` : data.summaryTitle;
+  const safe = redactSecrets(data.summaryTitle);
+  const title = safe.length > 90 ? `${safe.slice(0, 87)}…` : safe;
   return new ImageResponse(
     (
       <OgFrame footer={`Run replay · ${data.domain}`}>

@@ -1,7 +1,20 @@
-import type { FlowRow, RunDiagnostics } from "@flowguard/shared";
+import { redactDeep, type FlowRow, type RunDiagnostics } from "@flowguard/shared";
+
+/** Only real Slack incoming webhooks: the URL comes from the database and is user-editable. */
+export function isSlackWebhook(url: string): boolean {
+  try {
+    const u = new URL(url);
+    return u.protocol === "https:" && u.hostname === "hooks.slack.com" && u.pathname.startsWith("/services/");
+  } catch {
+    return false;
+  }
+}
 
 /** Post a failure alert to a Slack incoming webhook (free). */
-export async function sendSlackAlert(webhookUrl: string, flow: Pick<FlowRow, "name" | "start_url" | "viewport">, d: RunDiagnostics, replayUrl: string): Promise<void> {
+export async function sendSlackAlert(webhookUrl: string, flow: Pick<FlowRow, "name" | "start_url" | "viewport">, raw: RunDiagnostics, replayUrl: string): Promise<void> {
+  if (!isSlackWebhook(webhookUrl)) throw new Error("Slack webhook URL isn't a hooks.slack.com address; skipped");
+  // Alerts land in shared channels: never forward a password someone typed into a step.
+  const d = redactDeep(raw);
   const failed = d.failed_step_index !== null ? d.steps[d.failed_step_index] : undefined;
   const stepLine = failed ? `Step ${failed.index + 1}: ${failed.instruction}` : "Could not load the start page";
   const extras = [
@@ -31,7 +44,8 @@ function escape(s: string) {
  * no domain needed: verify one sender address in Brevo). Skips quietly when
  * BREVO_API_KEY or ALERT_FROM_EMAIL isn't set.
  */
-export async function sendEmailAlert(to: string, flow: Pick<FlowRow, "name" | "start_url" | "viewport">, d: RunDiagnostics, replayUrl: string): Promise<boolean> {
+export async function sendEmailAlert(to: string, flow: Pick<FlowRow, "name" | "start_url" | "viewport">, raw: RunDiagnostics, replayUrl: string): Promise<boolean> {
+  const d = redactDeep(raw);
   const key = process.env.BREVO_API_KEY;
   const from = process.env.ALERT_FROM_EMAIL;
   if (!key || !from) return false;

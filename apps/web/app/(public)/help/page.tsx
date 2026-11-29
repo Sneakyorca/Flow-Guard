@@ -50,6 +50,7 @@ const SECTIONS: Array<{ id: string; title: string; body: ReactNode }> = [
           <li>One action per step. Two short steps work better than one long one.</li>
           <li>End with a check (“Check that … is visible”), so a page that loads but shows an error still counts as a failure.</li>
           <li>Stop before anything that costs money or sends real messages: open checkout, but don’t pay.</li>
+          <li><b>Use a test account, never a real password or card.</b> Step text is sent to the AI that finds the right button. On share links and alerts, passwords, PINs, card numbers and tokens are masked, but the safest secret is one that isn’t real.</li>
           <li>Only test websites you own or are allowed to test (see the <Link className="link" href="/terms#authorised">Terms</Link>).</li>
         </ul>
       </>

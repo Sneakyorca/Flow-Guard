@@ -313,3 +313,76 @@ export function checkScanUrl(input: string): ScanUrlCheck {
   u.hash = "";
   return { ok: true, url: u.toString(), host };
 }
+
+/** Hostnames that only make sense on a private network. Flows and scans must never reach them. */
+export function isInternalHostname(host: string): boolean {
+  const h = host.toLowerCase().replace(/\.$/, "").replace(/^\[|\]$/g, "");
+  return h === "localhost" || /(^|\.)(localhost|local|internal|intranet|lan|home\.arpa|localdomain)$/.test(h) || isPrivateIp(h);
+}
+
+// ---------------------------------------------------------------------------
+// Secret scrubbing. Run artifacts (step text, errors, console and network logs) are stored,
+// shown on public replay links and sent in alerts. Customers sometimes write real
+// passwords or tokens into steps, and sites put session tokens in URLs. Mask them.
+// ---------------------------------------------------------------------------
+
+// "card" alone is left out on purpose: checkout steps say "Pay with card" all the time.
+const SECRET_WORDS = /\b(pass(word|code|phrase)?|pwd|pin|otp|one[- ]time|cvv|cvc|security code|card (number|no)|secret|token|api[ _-]?key|private key|bvn|nin)\b/i;
+const SENSITIVE_PARAM = /^(.*_)?(token|access_token|refresh_token|id_token|auth|authorization|key|api_?key|secret|password|passwd|pwd|session|sessionid|sid|code|signature|sig|otp|jwt|bearer|client_secret|x-amz-signature|x-goog-signature)$/i;
+const MASK = "••••••";
+
+/** Mask the values of credential-looking query parameters in a URL; leaves other URLs untouched. */
+export function scrubUrl(input: string): string {
+  try {
+    const u = new URL(input);
+    let changed = false;
+    if (u.username || u.password) { u.username = ""; u.password = ""; changed = true; }
+    for (const k of [...u.searchParams.keys()]) {
+      if (SENSITIVE_PARAM.test(k)) { u.searchParams.set(k, "REDACTED"); changed = true; }
+    }
+    return changed ? u.toString() : input;
+  } catch {
+    return input;
+  }
+}
+
+/**
+ * Mask likely secrets in free text: quoted values next to words like "password" or "card",
+ * card-number-length digit runs, JWTs, bearer tokens, common API key formats, and
+ * credential query parameters inside any URLs in the text.
+ */
+export function redactSecrets(text: string): string {
+  if (!text) return text;
+  let out = text
+    .replace(/\beyJ[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]{6,}/g, MASK)            // JWT
+    .replace(/\b(Bearer|Basic)\s+[A-Za-z0-9._~+/=-]{12,}/gi, `$1 ${MASK}`)                      // auth headers
+    .replace(/\b(sk|pk|rk)_(live|test)_[A-Za-z0-9]{8,}/g, MASK)                                  // Paystack / Stripe keys
+    .replace(/\b(sk-ant-|sk-|gsk_|AIza|github_pat_|ghp_|sb_secret_)[A-Za-z0-9_-]{12,}/g, MASK) // provider keys
+    .replace(/\b(?:\d[ -]?){12,18}\d\b/g, MASK)                                                // card / account numbers
+    .replace(/https?:\/\/[^\s"'<>)]+/g, (u) => scrubUrl(u));
+  // A quoted value in a sentence that talks about a password, PIN, card, token…
+  // Only quoted runs WITHOUT spaces count as values: error messages nest quotes
+  // (Step 1 ("Type "x" into the password field")), and matching across spaces would
+  // pair the wrong quote marks and leave the actual value showing.
+  if (SECRET_WORDS.test(out)) out = out.replace(/(["“'‘])([^\s"”'’]{1,200})(["”'’])/g, (_m, a: string, _v: string, b: string) => `${a}${MASK}${b}`);
+  return out;
+}
+
+/** redactSecrets applied to every string in a JSON-like value (objects, arrays, strings). */
+export function redactDeep<T>(value: T): T {
+  if (typeof value === "string") return redactSecrets(value) as T;
+  if (Array.isArray(value)) return value.map((v) => redactDeep(v)) as T;
+  if (value && typeof value === "object") {
+    const out: Record<string, unknown> = {};
+    for (const [k, v] of Object.entries(value)) {
+      if (typeof v !== "string") out[k] = redactDeep(v);
+      // Our own signed media links and identifiers: changing them would break the page.
+      else if (/video|image|screenshot|thumb|poster/i.test(k) || /(^id|Id|token|Token)$/.test(k)) out[k] = v;
+      // Addresses from the tested site: drop credential query parameters, keep the rest.
+      else if (/url|href|src|path|location/i.test(k)) out[k] = redactSecrets(scrubUrl(v));
+      else out[k] = redactSecrets(v);
+    }
+    return out as T;
+  }
+  return value;
+}
