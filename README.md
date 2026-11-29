@@ -144,7 +144,16 @@ Do these in order. Each one is free; none needs a credit card.
 ### 1. Supabase (database, login, video storage)
 
 1. Sign up at supabase.com and create a project (free plan). Pick the region closest to your users.
-2. Open **SQL Editor → New query**, paste the whole of `supabase/migrations/0001_init.sql`, and click **Run**. Then do the same with `0002_step_timeline_and_flaky.sql`. Together these create the tables, row-level security, the trigger that gives every new user a workspace, the `get_public_run` function and the private `replays` bucket.
+2. Open **SQL Editor → New query**, paste the whole of `supabase/migrations/0001_init.sql`, and click **Run**. Then do the same, in order, with every other file in `supabase/migrations/`:
+
+   | File | What it adds |
+   |---|---|
+   | `0001_init.sql` | tables, row-level security, the trigger that gives every new user a workspace, `get_public_run`, the private `replays` bucket |
+   | `0002_step_timeline_and_flaky.sql` | per-step screenshots, flaky-run columns |
+   | `0003_lock_trigger_function.sql` | the signup trigger can't be called through the API |
+   | `0004_alert_settings_and_private_replays.sql` | "Email me" and "Public replay links" switches |
+   | `0005_public_scan_limits.sql` | indexes for the free scan's rate limits |
+   | `0006_flow_limits.sql` | limits the database enforces itself: 25 flows per workspace, 1–25 steps, only the offered schedules, http(s) start pages |
 3. Open **Project Settings → API** and note the **Project URL**, the **anon public** key and the **service_role** key. The service role key bypasses security: only ever put it in GitHub secrets, Vercel server env and your local `.env`, never in browser code.
 4. Copy `.env.example` to `.env` in the repo root and fill in `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`, `SUPABASE_URL` and `SUPABASE_SERVICE_ROLE_KEY`.
 
@@ -169,13 +178,81 @@ In your GitHub repo: **Settings → Secrets and variables → Actions → New re
 |---|---|
 | `SUPABASE_URL` | your Project URL |
 | `SUPABASE_SERVICE_ROLE_KEY` | the service_role key |
-| `PUBLIC_APP_URL` | your Vercel URL, e.g. `https://flowguard-yourname.vercel.app` |
-| `GEMINI_API_KEY` | optional |
-| `GROQ_API_KEY` | optional |
-| `SLACK_WEBHOOK_URL` | optional; used when a workspace has no webhook of its own |
+| `PUBLIC_APP_URL` | your Vercel URL, e.g. `https://oluso-cyan.vercel.app` (no trailing slash) |
+| `ANTHROPIC_API_KEY` | optional, paid; used first when set, falls back to Gemini, then the heuristic |
+| `GEMINI_API_KEY` | optional, free tier |
+| `GROQ_API_KEY` | optional, free tier |
+| `SLACK_WEBHOOK_URL` | optional; used when a workspace has no webhook of its own (must be a `https://hooks.slack.com/services/…` address) |
+| `BREVO_API_KEY`, `ALERT_FROM_EMAIL` | optional free email alerts (brevo.com, one verified sender) |
 
-Optionally add a repository **variable** `FLOWGUARD_RESOLVER` to force a resolver.
+Optional repository **variables** (same page, Variables tab): `FLOWGUARD_RESOLVER` (force `anthropic`/`gemini`/`groq`/`heuristic`), `RETAIN_PASSING_DAYS`, `RETAIN_FAILED_DAYS`, `RETAIN_RUN_ROWS_DAYS`, `RETAIN_SCAN_DAYS`.
+
+Worker tuning that only applies when you run it yourself (not passed by the workflows): `FLOWGUARD_MAX_RUNS_PER_TICK` (default 20), `FLOWGUARD_RETRY_ON_FAILURE` (default 1), `FLOWGUARD_CONCURRENCY` (BullMQ, default 2), `ANTHROPIC_MODEL`, `GEMINI_MODEL`, `GROQ_MODEL`, `FLOWGUARD_TEST_EMAIL_DOMAIN`, `HEADFUL=1` (watch the browser).
+
+
 
 `.github/workflows/scheduled-runs.yml` then runs every hour (at minute 7). Without the Supabase secrets it logs "skipping" and exits green. To run it now: **Actions → Scheduled flow runs → Run workflow** (you can paste a single flow id). A Slack webhook comes from api.slack.com/apps → your app → **Incoming Webhooks**.
 
 **Minutes.** GitHub Actions is unlimited on public repos; private repos get 2,000 free minutes a month, billed per started minute per job. Measured on 25 Nov 2026 before the change: a tick that runs one flow took about 69 s (npm install 13 s, Chromium download and system libraries 22 s, the flow 25 s), and a tick with nothing due about 38 s, both of which can bill 1–2 minutes. The workflow now (a) counts due flows with a cheap query before touching the browser and skips the download when nothing is due, and (b) caches the Chromium download between runs (`actions/cache`, keyed on the Playwright version), so only the system libraries are installed on a cache hit. Expect about 1 billed minute per hourly tick, roughly 720 minutes a month, plus about 25 s per extra flow. Check the real numbers under **Actions → a run → Usage**; if they drift up, see `docs/OWNER-TODO.md`.
+
+### 4. Vercel Hobby (the web app)
+
+1. Sign in at vercel.com with GitHub and **Import** this repository. Name the project `oluso`.
+2. Set **Root Directory** to `apps/web`. Vercel detects Next.js and the npm workspace automatically.
+3. Under **Environment Variables** add (tick **Sensitive** on the last three):
+
+   | Name | Value | Used for |
+   |---|---|---|
+   | `NEXT_PUBLIC_SUPABASE_URL` | Project URL | everything live |
+   | `NEXT_PUBLIC_SUPABASE_ANON_KEY` | publishable / anon key | everything live |
+   | `SUPABASE_SERVICE_ROLE_KEY` | service_role key | replay videos, delete flow, delete account, free scan |
+   | `GITHUB_DISPATCH_TOKEN` | fine-grained token, this repo only, **Actions: Read and write** | **Run now**, **Save and run now**, the free scan |
+   | `SCAN_IP_SALT` | any long random text | hashing visitor IPs for the free scan's rate limit |
+
+   Optional: `GITHUB_REPO` (default `Sneakyorca/Flow-Guard`), `NEXT_PUBLIC_APP_URL` (only for a custom domain; Vercel supplies its own URL otherwise). The AI keys are **not** needed on Vercel; only the GitHub workflows use them.
+4. Deploy, then put the URL into the `PUBLIC_APP_URL` GitHub secret and into Supabase's Site URL / Redirect URLs (step 1.5). After changing any variable, **Redeploy**: Vercel only reads them at deploy time.
+
+If **Run now** or the free scan fails, the message now says why: GitHub answered 401 (token wrong or expired: paste a fresh one and redeploy), 403 (token lacks Actions write) or 404 (token can't see this repository).
+
+### Scaling past GitHub Actions (later)
+
+`apps/worker/src/queue.ts` is a BullMQ worker using the same executor. Point `REDIS_URL` at Redis (Upstash's free tier is enough for low volume), run `npm run queue` on any always-on machine, and enqueue runs with `enqueueFlowRun({ flowId })`.
+
+## Production limits: read before taking money
+
+Everything above is free. These are the points where "free" stops being true or something quietly breaks. Checked against the code and the providers' published terms on 29 Nov 2026; re-check the providers' pages before you rely on a number.
+
+| Limit | What happens | What to do |
+|---|---|---|
+| **Vercel Hobby is for non-commercial use only** (Vercel's terms) | Fine for the free beta; not allowed once customers pay | Move to Vercel Pro (about $20/month) before the first invoice, or host the web app on a free tier that allows commercial use (e.g. Cloudflare Workers/Pages; `/api/scans` uses Node's DNS lookup, so check runtime support first) |
+| **GitHub turns off scheduled workflows after 60 days with no commits** (public repos) | Hourly runs stop silently. A week later Supabase may also pause (below) | Push any commit, or press **Run workflow**, at least every 60 days. GitHub emails a warning first |
+| **Supabase free projects pause after about 7 days of inactivity** | Login, dashboard and runs all fail until you press **Restore** in Supabase | The hourly job keeps the project active as long as it runs, so this mostly follows from the GitHub limit above. Upgrade to Pro (about $25/month) for paying customers: it also adds daily backups |
+| **Supabase free: 500 MB database, 1 GB storage, no backups** | New recordings fail to upload when storage is full | Old recordings are deleted automatically (7 days passing, 30 days failed). Watch **Project Settings → Usage** |
+| **GitHub's hourly cron is best-effort** | Runs can start 5–20 minutes late, and GitHub can drop a tick when busy | Don't promise customers an exact minute. "About hourly" is honest |
+| **One hourly job runs at most 20 flows** (`FLOWGUARD_MAX_RUNS_PER_TICK`) and times out at 30 minutes | Flows beyond that wait for the next hour. Longest-waiting first, workspaces take turns, so nobody is skipped forever | At around 20 or more active hourly flows, move to the BullMQ worker (above) or raise the limit and the timeout |
+| **AI quotas are shared by every customer** | When Gemini's free daily quota or Claude credits run out, steps fall back to the keyword matcher: still free, but worse at vague steps | Each step is one AI call. 25 flows × 25 steps hourly is far beyond the free tier, so watch usage as you onboard |
+| **Gemini free tier may use requests to improve Google's products** | Step text and simplified page content are sent to Google | Disclosed in the Privacy Policy. Use a paid tier (or Claude only) for customers who need it |
+| **GitHub free accounts run at most 20 jobs at once** | Bursts of free scans or Run now clicks queue up | The free scan is capped at 60 an hour site-wide and 3 per network every 10 minutes |
+
+## Security model
+
+- **Workspaces are isolated by Postgres row-level security.** The browser only ever uses the anon key; the service-role key is server-side only (Vercel API routes and the GitHub workflow). Public replay and scan links go through `get_public_run` / `get_public_scan`, which return one row for a 64-character random token and nothing else.
+- **Every run gets a fresh browser.** No cookies or storage carry over between customers or runs.
+- **Flows can't reach private networks.** Start pages and "go to" steps are resolved first. Requests to localhost, private ranges or the cloud metadata address (169.254.169.254) are refused before and during the run, the same as for the free scan.
+- **Secrets are masked where other people can see them.** On public replay links, share previews, Slack and email alerts: quoted values in steps that mention a password, PIN, OTP, card number or token; card-length numbers; JWTs; bearer tokens; common API key formats. Credential query parameters (`token=`, `session=`, `key=`…) are removed from network logs before they're stored. The owner's own dashboard shows the steps as written. Tests: `npm test -w @flowguard/shared`.
+- **Still sent to the AI provider:** the step text itself, so the AI can type it. Tell customers to use test accounts, never real passwords (the Help page says so).
+- **Limits are enforced in the database** (`0006_flow_limits.sql`), not only in the browser, because the app writes flows straight to Supabase.
+
+## Status
+
+What works today, verified against the live Supabase project and real sites:
+
+- sign-up, login, sign-out, the login guard, account deletion (removes the login, workspace, flows, runs and stored files);
+- creating, editing, pausing and deleting flows; live Monitors with charts; **Run now** through GitHub Actions; replay pages with video, step screenshots, console and network logs;
+- hourly scheduled runs on GitHub Actions, with flaky-run retries, plain-English failure explanations, Slack and optional Brevo email alerts;
+- the free scan from the website (queued on GitHub Actions, live progress, shareable report);
+- deployed on Vercel Hobby at https://oluso-cyan.vercel.app.
+
+Not built yet: password reset, billing, team members, a secrets vault for step values (so passwords never reach the AI provider), status pages.
+
+What's left for you, the owner, is in `docs/OWNER-TODO.md`.
