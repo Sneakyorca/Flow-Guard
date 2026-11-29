@@ -74,3 +74,12 @@ Where to find things:
 - [ ] Consider removing `ANTHROPIC_API_KEY` from GitHub secrets if you don't want to spend paid credits. Runs fall back to Gemini, then the free heuristic.
 - [ ] If you add Groq (`GROQ_API_KEY`), add it to the processors table in the Privacy Policy.
 - [ ] The new logo ("the checked path") is in `apps/web/app/icon.svg`. If you rename the product, the mark still works; only the wordmark text changes.
+
+## 7. Before your first paying client (from the 29 Nov audit)
+
+- [ ] **Fix the Vercel `GITHUB_DISPATCH_TOKEN`.** The live site's free scan and Run now get "401: token wrong or expired". Make a fresh fine-grained token (this repo only, Actions: Read and write), paste it on Vercel, Redeploy.
+- [ ] **Move off Vercel Hobby before the first invoice.** Hobby is for non-commercial use only. Vercel Pro is about $20/month; the README's "Production limits" table lists alternatives.
+- [ ] **Upgrade Supabase to Pro for paying customers** (about $25/month): no inactivity pausing, daily backups. Free is fine for the beta.
+- [ ] **Commit or press "Run workflow" at least every 60 days.** GitHub turns off scheduled workflows on repos with no activity, and then nothing runs.
+- [ ] **Tell customers to use test accounts in steps**, never real passwords or cards. Masking protects share links and alerts, but step text still goes to the AI provider.
+- [ ] **Decide on paid AI** once you have customers: the free Gemini quota and your Claude credits are shared by everyone and run out first.
