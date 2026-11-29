@@ -4,6 +4,8 @@ import path from "node:path";
 import type { Page } from "playwright";
 import {
   RunDiagnostics,
+  redactSecrets,
+  scrubUrl,
   type ConsoleLog,
   type FlowStep,
   type NetworkError,
@@ -11,7 +13,7 @@ import {
   type StepResult,
   type Viewport,
 } from "@flowguard/shared";
-import { launchBrowser, newContext } from "./browser.js";
+import { assertPublicUrl, blockPrivateNetwork, launchBrowser, newContext } from "./browser.js";
 import { takeSnapshot } from "./snapshot.js";
 import { explainFailure } from "./explain.js";
 import { isNoiseConsole, isNoiseRequestFailure } from "./noise.js";
@@ -56,6 +58,7 @@ export async function runFlow(opts: RunOptions): Promise<RunDiagnostics> {
   const browser = await launchBrowser();
   try {
     const context = await newContext(browser, viewport, videoTmp);
+    await blockPrivateNetwork(context);
     context.setDefaultTimeout(timeout);
     const page = await context.newPage();
     const t = () => Date.now() - started;
@@ -63,27 +66,33 @@ export async function runFlow(opts: RunOptions): Promise<RunDiagnostics> {
     page.on("console", (msg) => {
       if ((msg.type() === "error" || msg.type() === "warning") && !isNoiseConsole(msg.type(), msg.text())) {
         const loc = msg.location();
-        consoleLogs.push({ type: msg.type(), text: msg.text().slice(0, 2000), location: loc.url ? `${loc.url}:${loc.lineNumber}:${loc.columnNumber}` : undefined, at_ms: t() });
+        consoleLogs.push({ type: msg.type(), text: redactSecrets(msg.text().slice(0, 2000)), location: loc.url ? `${scrubUrl(loc.url)}:${loc.lineNumber}:${loc.columnNumber}` : undefined, at_ms: t() });
       }
     });
     page.on("pageerror", (err) => {
-      consoleLogs.push({ type: "pageerror", text: `${err.name}: ${err.message}${err.stack ? `\n${err.stack.split("\n").slice(1, 6).join("\n")}` : ""}`.slice(0, 2000), at_ms: t() });
+      consoleLogs.push({ type: "pageerror", text: redactSecrets(`${err.name}: ${err.message}${err.stack ? `\n${err.stack.split("\n").slice(1, 6).join("\n")}` : ""}`.slice(0, 2000)), at_ms: t() });
     });
     page.on("response", (res) => {
       if (res.status() >= 400) {
-        networkErrors.push({ method: res.request().method(), url: res.url().slice(0, 500), status: res.status(), status_text: res.statusText(), resource_type: res.request().resourceType(), at_ms: t() });
+        networkErrors.push({ method: res.request().method(), url: scrubUrl(res.url()).slice(0, 500), status: res.status(), status_text: res.statusText(), resource_type: res.request().resourceType(), at_ms: t() });
       }
     });
     page.on("requestfailed", (req) => {
       const failure = req.failure()?.errorText ?? "failed";
       // Cancelled prefetches, media and beacons on navigation are noise (see noise.ts).
       if (isNoiseRequestFailure(req, failure)) return;
-      networkErrors.push({ method: req.method(), url: req.url().slice(0, 500), status: null, failure, resource_type: req.resourceType(), at_ms: t() });
+      // Our own private-network block shows up as a failed request; record it plainly.
+      if (/blockedbyclient|ERR_BLOCKED_BY_CLIENT/i.test(failure)) {
+        networkErrors.push({ method: req.method(), url: scrubUrl(req.url()).slice(0, 500), status: null, failure: "blocked: private network address", resource_type: req.resourceType(), at_ms: t() });
+        return;
+      }
+      networkErrors.push({ method: req.method(), url: scrubUrl(req.url()).slice(0, 500), status: null, failure, resource_type: req.resourceType(), at_ms: t() });
     });
 
     // Step 0: open the start URL (not counted as a user step).
     try {
       log(`→ open ${startUrl}`);
+      await assertPublicUrl(startUrl);
       const res = await page.goto(startUrl, { waitUntil: "domcontentloaded", timeout: 30_000 });
       await settle(page);
       if (res && res.status() >= 400) {
@@ -251,6 +260,7 @@ export async function execute(page: Page, a: ResolvedStep, timeout: number): Pro
     case "navigate": {
       if (!a.value) throw new Error("navigate needs a URL");
       const target = new URL(a.value, page.url()).toString();
+      await assertPublicUrl(target);
       const res = await page.goto(target, { waitUntil: "domcontentloaded", timeout: 30_000 });
       await settle(page);
       // A 404/500 page still "loads"; treat it as the step failing, not as a pass.
