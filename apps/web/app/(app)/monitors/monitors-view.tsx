@@ -132,7 +132,7 @@ export function MonitorsView() {
           <Icon name="x-circle" size={20} />
           <div>
             <b>{failingFlow.name} is failing</b>
-            <p>{live ? `${failingFlow.detail} On ${failingFlow.domain}, ${failingFlow.time}.` : `Step 4 (“Pay Now”) threw a JavaScript error on ${failingFlow.domain}, ${failingFlow.time}. Customers can’t pay.`}</p>
+            <p>{live ? `${failingFlow.detail} On ${failingFlow.domain}, ${failingFlow.time}.` : `Step 5 (“Pay now”) threw a JavaScript error on ${failingFlow.domain}, ${failingFlow.time}. Customers can’t pay.`}</p>
           </div>
           <Link className="btn" href={failingFlow.replayToken ? `/replay/${failingFlow.replayToken}` : REPLAY}>Watch the replay <Icon name="arrow" /></Link>
         </div>
@@ -178,7 +178,7 @@ export function MonitorsView() {
                   <td className="col-last">
                     {busy ? <span className="status pending"><span className="d pulse" aria-hidden="true" />Running…</span> : <StatusLabel status={f.status} text={f.statusText} />}
                     <div className="flow-sub num">
-                      {busy ? "on GitHub Actions, usually 2–3 min" : f.lastRunLabel ?? (f.status === "passing" ? `${f.time}, ${f.duration.toFixed(1)}s` : f.status === "failed" ? `${f.time}, at step 4` : `${f.time}, API took 4.9s`)}
+                      {busy ? "on GitHub Actions, usually 2–3 min" : f.lastRunLabel ?? (f.status === "passing" ? `${f.time}, ${f.duration.toFixed(1)}s` : f.status === "failed" ? `${f.time}, at step 5` : `${f.time}, API took 4.9s`)}
                     </div>
                   </td>
                   <td style={{ textAlign: "right" }}>

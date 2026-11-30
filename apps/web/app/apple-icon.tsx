@@ -10,7 +10,7 @@ export default function AppleIcon() {
     (
       <div style={{ width: "100%", height: "100%", display: "flex", alignItems: "center", justifyContent: "center", background: BRAND.ink }}>
         {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img src={markDataUri(180)} width={180} height={180} alt="" />
+        <img src={markDataUri(180, { rounded: false })} width={180} height={180} alt="" />
       </div>
     ),
     size,

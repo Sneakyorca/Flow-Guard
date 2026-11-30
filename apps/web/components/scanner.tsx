@@ -6,18 +6,14 @@ import { supabaseConfigured } from "@/lib/supabase/env";
 import { DEMO_REPLAY_ID, sampleScan } from "@/lib/demo-data";
 import { Button, Icon } from "./ui";
 import { ReplayPlayer } from "./replay-player";
-
-const CHECKS = [
-  ["Dead links", "Every link on up to 15 of your pages, checked for 404s and server errors."],
-  ["Phone layout", "Each page opened 390px wide. We flag anything that makes it scroll sideways."],
-  ["JavaScript errors", "Uncaught errors and blocked scripts, the usual reason a button silently does nothing."],
-];
+import { Wordmark } from "./brand-mark";
 
 /**
- * Public free scan. With Supabase connected, the form posts to /api/scans, which queues the
- * scan on GitHub Actions and opens /scan/<token>. In demo mode it shows the sample report.
+ * The free-scan form. With Supabase connected it posts to /api/scans, which queues the scan
+ * on GitHub Actions and opens /scan/<token>. In demo mode nothing is sent; it points at the
+ * example report instead. `id` keeps labels unique when the form appears twice on a page.
  */
-export function Scanner({ inApp = false }: { inApp?: boolean }) {
+export function ScanForm({ id = "scan", variant = "accent", onDemoDone }: { id?: string; variant?: "accent" | "primary"; onDemoDone?: () => void }) {
   const router = useRouter();
   const [scanUrl, setScanUrl] = useState("");
   const [state, setState] = useState<"idle" | "running" | "done">("idle");
@@ -37,12 +33,11 @@ export function Scanner({ inApp = false }: { inApp?: boolean }) {
       return;
     }
     if (url !== scanUrl) setScanUrl(url);
+    setState("running");
     if (!supabaseConfigured) {
-      setState("running");
-      window.setTimeout(() => setState("done"), 1600);
+      window.setTimeout(() => { setState("done"); onDemoDone?.(); }, 1200);
       return;
     }
-    setState("running");
     const res = await fetch("/api/scans", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ url }) }).catch(() => null);
     const body = (await res?.json().catch(() => ({}))) as { token?: string; message?: string; reused?: boolean } | undefined;
     if (res?.ok && body?.token) return router.push(`/scan/${body.token}${body.reused ? "?reused=1" : ""}`);
@@ -59,81 +54,96 @@ export function Scanner({ inApp = false }: { inApp?: boolean }) {
 
   return (
     <>
-      <div className={inApp ? "" : "hero"} style={inApp ? { maxWidth: 760 } : undefined}>
-        {inApp ? (
-          <div className="page-head"><div><h1>Public scans</h1><p>The free one-minute check anyone can run from the homepage. Use it on a prospect’s site before you email them.</p></div></div>
-        ) : (
-          <>
-            <div className="kicker">Free, no account needed</div>
-            <h1>Is your checkout working right now?</h1>
-            <p>Paste your shop’s address. In about a minute we open it in a phone-sized browser, follow up to 15 pages, and tell you what’s broken.</p>
-          </>
-        )}
-        <form className="scan-form" onSubmit={start}>
-          <label className="sr-only" htmlFor="scan-url">Website address</label>
-          <input id="scan-url" className="input" required type="text" inputMode="url" autoComplete="url" autoCapitalize="none" spellCheck={false} value={scanUrl} onChange={(e) => { setScanUrl(e.target.value); if (message) setMessage(""); }} placeholder="yourshop.com" disabled={state === "running"} aria-invalid={message ? true : undefined} aria-describedby={message ? "scan-msg" : undefined} />
-          <Button variant={inApp ? "primary" : "accent"} size="lg" type="submit" disabled={state === "running"}>
-            {state === "running" ? <><Icon name="refresh" size={16} className="spin" /> Starting your scan…</> : "Scan my site"}
-          </Button>
-        </form>
-        {message && (
-          <p id="scan-msg" className="form-alert" role="alert">
-            <Icon name="alert-circle" size={16} />
-            <span>{message}</span>
-          </p>
-        )}
-        <p className="scan-small">
-          {supabaseConfigured
-            ? <>Free, no account. We open up to 15 public pages once, on a phone-sized screen. Only scan sites you’re happy for us to visit; see the <Link className="link" href="/terms">terms</Link>.</>
-            : state === "done"
-            ? <>Scans from this page aren’t switched on yet, so nothing was sent to {host || "your site"}. Below is a real report from another site.</>
-            : <>Website scans aren’t live yet: this preview shows a real report from a test shop. Developers can run it today with <span className="mono">npm run scan</span>.</>}
+      <form className="scan-form" onSubmit={start} noValidate>
+        <label className="sr-only" htmlFor={`${id}-url`}>Your website address</label>
+        <span className="scan-input">
+          <Icon name="globe" size={16} />
+          <input id={`${id}-url`} className="input" required type="text" inputMode="url" autoComplete="url" autoCapitalize="none" spellCheck={false} value={scanUrl} onChange={(e) => { setScanUrl(e.target.value); if (message) setMessage(""); }} placeholder="yourshop.com" disabled={state === "running"} aria-invalid={message ? true : undefined} aria-describedby={message ? `${id}-msg` : `${id}-small`} />
+        </span>
+        <Button variant={variant} size="lg" type="submit" disabled={state === "running"}>
+          {state === "running" ? <><Icon name="refresh" size={16} className="spin" /> Starting…</> : <>Scan my site <Icon name="arrow" size={16} /></>}
+        </Button>
+      </form>
+      {message && (
+        <p id={`${id}-msg`} className="form-alert" role="alert">
+          <Icon name="alert-circle" size={16} />
+          <span>{message}</span>
         </p>
-        {!inApp && (
-          <div className="checks">
-            {CHECKS.map(([t, d]) => <div key={t}><b>{t}</b><p>{d}</p></div>)}
-          </div>
-        )}
-      </div>
-
-      <div className={inApp ? "" : "section"} style={{ paddingTop: inApp ? 8 : undefined }}>
-        <section className="panel report" aria-labelledby="report-h">
-          <div className="panel-head">
-            <div>
-              <h2 id="report-h">Example report: <span className="mono">{new URL(sampleScan.url).host}</span></h2>
-              <span className="meta num">{sampleScan.pages} pages and {sampleScan.links} links in {sampleScan.seconds} seconds</span>
-            </div>
-            <div className="report-score"><strong>{sampleScan.score}</strong><span className="muted">/ 100</span></div>
-          </div>
-          <table>
-            <tbody>
-              {sampleScan.rows.map(([k, v]) => <tr key={k}><td>{k}</td><td>{v}</td></tr>)}
-            </tbody>
-          </table>
-        </section>
-      </div>
-
-      <div className={inApp ? "" : "section"} style={{ marginTop: inApp ? 24 : 0 }}>
-        <h2 style={{ fontSize: inApp ? 15 : undefined }}>When a flow breaks, you get the recording</h2>
-        <p className="muted" style={{ marginTop: 6, marginBottom: 16 }}>
-          Monitored flows go further than the scan: they click through checkout like a customer would. This is what a failure looks like.{" "}
-          <Link className="link" href={`/replay/${DEMO_REPLAY_ID}`}>Open the full sample replay</Link>
-        </p>
-        <ReplayPlayer />
-      </div>
+      )}
+      <p className="scan-small" id={`${id}-small`} role={state === "done" ? "status" : undefined}>
+        {supabaseConfigured
+          ? <>Free, no account. We open up to 15 public pages once, on a phone-sized screen. Only scan sites you’re happy for us to visit (<Link className="link" href="/terms">terms</Link>).</>
+          : state === "done"
+          ? <>Scans aren’t switched on in this copy of Oluso, so nothing was sent to {host || "your site"}. The example report below is real output from another site.</>
+          : <>Scans aren’t switched on in this copy of Oluso yet. The example report below is real output from a test shop.</>}
+      </p>
     </>
+  );
+}
+
+/** Real output of the scanner on a public test shop (lib/demo-data.ts → sampleScan). */
+export function ExampleReport({ compact = false }: { compact?: boolean }) {
+  return (
+    <section className={`panel report ${compact ? "compact" : ""}`} aria-labelledby="report-h" id="example-report">
+      <div className="panel-head">
+        <div>
+          <h2 id="report-h">Example report: <span className="mono">{new URL(sampleScan.url).host}</span></h2>
+          <span className="meta num">{sampleScan.pages} pages and {sampleScan.links} links in {sampleScan.seconds} seconds</span>
+        </div>
+        <div className="report-score"><strong className="num">{sampleScan.score}</strong><span className="muted">/ 100</span></div>
+      </div>
+      <table>
+        <tbody>
+          {sampleScan.rows.map(([k, v]) => (
+            <tr key={k}>
+              <th scope="row">{k}</th>
+              <td>{v}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </section>
+  );
+}
+
+/** /scan inside the workspace: the same scan, plus the example report and a sample replay. */
+export function Scanner() {
+  return (
+    <div style={{ maxWidth: 820 }}>
+      <div className="page-head">
+        <div>
+          <h1>Public scans</h1>
+          <p>The free one-minute check anyone can run from the homepage: broken links, sideways scrolling on phones, and JavaScript errors. Handy on a prospect’s site before you email them.</p>
+        </div>
+      </div>
+      <section className="panel form-sec" style={{ paddingBottom: 16 }} aria-label="Scan a site">
+        <ScanForm id="app-scan" variant="primary" />
+      </section>
+      <div style={{ marginTop: 24 }}><ExampleReport /></div>
+      <h2 className="sec-title" style={{ marginTop: 32 }}>When a monitored flow breaks, you get the recording</h2>
+      <p className="muted" style={{ margin: "4px 0 14px", maxWidth: "64ch" }}>
+        A scan looks at pages. A flow clicks through checkout like a customer would. <Link className="link" href={`/replay/${DEMO_REPLAY_ID}`}>Open the full sample replay</Link>
+      </p>
+      <ReplayPlayer videoUrl="/sample/checkout.webm" poster="/sample/step-05.jpg" sample />
+    </div>
   );
 }
 
 export function LandingFooter() {
   return (
-    <footer className="section" style={{ borderTop: "1px solid var(--line)", marginTop: 48, fontSize: 13, color: "var(--muted)", display: "flex", justifyContent: "space-between", gap: 16, flexWrap: "wrap" }}>
-      <span>Oluso watches the pages that make you money: signup, login, checkout.</span>
-      <nav aria-label="Legal" style={{ display: "flex", gap: 16, flexWrap: "wrap" }}>
-        <Link className="link" href="/help">Help</Link>
-        <Link className="link" href="/terms">Terms</Link>
-        <Link className="link" href="/privacy">Privacy</Link>
-      </nav>
+    <footer className="site-foot">
+      <div className="site-foot-in">
+        <div>
+          <Link href="/" aria-label="Oluso home"><Wordmark beta={false} /></Link>
+          <p>Checks the pages that make you money (signup, login, checkout) in a real browser every hour. Made in Lagos.</p>
+        </div>
+        <nav aria-label="Footer">
+          <Link className="link" href={`/replay/${DEMO_REPLAY_ID}`}>Sample replay</Link>
+          <Link className="link" href="/help">Help</Link>
+          <Link className="link" href="/terms">Terms</Link>
+          <Link className="link" href="/privacy">Privacy</Link>
+        </nav>
+      </div>
     </footer>
   );
 }

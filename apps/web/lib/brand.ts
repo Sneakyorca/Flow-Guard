@@ -8,18 +8,35 @@ export const BRAND = {
   muted: "#6b685e",
   line: "#e3e0d6",
   accent: "#e4572e",
+  /** Orange used behind white text (buttons): 4.8:1, passes WCAG AA. */
+  accentButton: "#c9461f",
   ok: "#1f7a4d",
   bad: "#c8262f",
   warn: "#9a6700",
   darkBg: "#141310",
 };
 
+/**
+ * The mark (docs/research/brand.md, "the checked path"): a route through a site, two plain
+ * points and the last one checked in signal orange. Drawn on a 32 × 32 grid.
+ * Shared by app/icon.svg, the in-app BrandMark, generated PNG icons and share cards.
+ */
+export const MARK = {
+  route: "M8 23c1.6-6.2 3.9-11 7.5-11 3.9 0 4.6 7 8.5 7",
+  start: { cx: 8, cy: 23, r: 2.4 },
+  middle: { cx: 15.5, cy: 12, r: 2.1 },
+  end: { cx: 24, cy: 19, r: 4.3 },
+  stroke: 2.4,
+  radius: 8,
+};
+
 /** The app icon as an SVG string (same drawing as app/icon.svg), for generated PNGs. */
-export function markSvg(size: number): string {
-  return `<svg xmlns="http://www.w3.org/2000/svg" width="${size}" height="${size}" viewBox="0 0 32 32"><rect width="32" height="32" rx="7" fill="${BRAND.ink}"/><path d="M8.5 21.5 15 11l7.5 7" fill="none" stroke="${BRAND.paper}" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/><circle cx="8.5" cy="21.5" r="2.6" fill="${BRAND.paper}"/><circle cx="15" cy="11" r="2.6" fill="${BRAND.paper}"/><circle cx="22.5" cy="18" r="4" fill="${BRAND.accent}" stroke="${BRAND.ink}" stroke-width="1.5"/></svg>`;
+export function markSvg(size: number, { tile = BRAND.ink, line = BRAND.paper, rounded = true } = {}): string {
+  const c = (p: { cx: number; cy: number; r: number }, fill: string) => `<circle cx="${p.cx}" cy="${p.cy}" r="${p.r}" fill="${fill}"/>`;
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="${size}" height="${size}" viewBox="0 0 32 32"><rect width="32" height="32" rx="${rounded ? MARK.radius : 0}" fill="${tile}"/><path d="${MARK.route}" fill="none" stroke="${line}" stroke-width="${MARK.stroke}" stroke-linecap="round"/>${c(MARK.start, line)}${c(MARK.middle, line)}${c(MARK.end, BRAND.accent)}</svg>`;
 }
 
-export const markDataUri = (size: number) => `data:image/svg+xml;base64,${Buffer.from(markSvg(size)).toString("base64")}`;
+export const markDataUri = (size: number, opts?: Parameters<typeof markSvg>[1]) => `data:image/svg+xml;base64,${Buffer.from(markSvg(size, opts)).toString("base64")}`;
 
 /** Absolute site URL for metadata and share cards. */
 export function siteUrl(): URL {

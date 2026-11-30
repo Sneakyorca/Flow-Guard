@@ -1,6 +1,7 @@
 import "server-only";
 import type { ConsoleLog, NetworkError, StepResult } from "@flowguard/shared";
 import { DEMO_REPLAY_ID, demoReplay, type ReplayData } from "./demo-data";
+import type { SupabaseClient } from "@supabase/supabase-js";
 import { getSupabaseAdmin, getSupabaseServer } from "./supabase/server";
 
 interface PublicRun {
@@ -37,10 +38,20 @@ export async function getReplay(token: string): Promise<ReplayData | null> {
   const run = data as PublicRun;
 
   let videoUrl: string | null = null;
+  const shots = new Map<string, string>();
   const admin = getSupabaseAdmin();
   if (admin && run.video_path) {
     const signed = await admin.storage.from("replays").createSignedUrl(run.video_path, 60 * 60);
     videoUrl = signed.data?.signedUrl ?? null;
+  }
+  // Step screenshots live next to the video, under <workspace_id>/<run_id>/steps/.
+  const files = run.steps.map((s) => s.screenshot).filter((f): f is string => Boolean(f) && /^steps\/[\w.-]+\.jpg$/.test(f!));
+  if (admin && files.length) {
+    const folder = await runFolder(admin, run);
+    if (folder) {
+      const { data } = await admin.storage.from("replays").createSignedUrls(files.map((f) => `${folder}/${f}`), 60 * 60);
+      for (const d of data ?? []) if (d.signedUrl && d.path) shots.set(d.path.slice(folder.length + 1), d.signedUrl);
+    }
   }
 
   const failed = run.failed_step_index;
@@ -58,7 +69,13 @@ export async function getReplay(token: string): Promise<ReplayData | null> {
       run.status === "FAILED"
         ? `${passedCount} of ${run.steps.length} steps passed. ${run.explanation?.detail ?? run.error_message ?? ""}`
         : `${run.steps.length} steps completed in ${((run.duration_ms ?? 0) / 1000).toFixed(1)}s.`,
-    steps: run.steps.map((s) => ({ instruction: s.instruction, status: s.status, duration: `${(s.duration_ms / 1000).toFixed(1)}s`, error: s.error })),
+    failedStep: failed,
+    startUrl: run.flow.start_url,
+    viewport: run.flow.viewport,
+    steps: run.steps.map((s) => ({
+      instruction: s.instruction, status: s.status, duration: s.status === "skipped" ? "" : `${(s.duration_ms / 1000).toFixed(1)}s`, error: s.error,
+      screenshot: s.screenshot ? shots.get(s.screenshot) ?? null : null,
+    })),
     consoleErrors: run.console_logs.map((c) => {
       const [first, ...rest] = c.text.split("\n");
       const [title, ...msg] = first.split(": ");
@@ -83,4 +100,12 @@ export async function getReplay(token: string): Promise<ReplayData | null> {
     videoUrl,
     durationSeconds: Math.round((run.duration_ms ?? 0) / 1000),
   };
+}
+
+/** Storage folder of a run: from its video path, else from the flow's workspace (service role, server only). */
+async function runFolder(admin: SupabaseClient, run: PublicRun): Promise<string | null> {
+  if (run.video_path) return run.video_path.split("/").slice(0, -1).join("/");
+  const { data } = await admin.from("flow_runs").select("flows(workspace_id)").eq("id", run.id).maybeSingle();
+  const ws = (data as { flows?: { workspace_id?: string } | null } | null)?.flows?.workspace_id;
+  return ws ? `${ws}/${run.id}` : null;
 }

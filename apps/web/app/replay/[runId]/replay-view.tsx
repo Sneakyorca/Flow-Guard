@@ -1,11 +1,19 @@
 "use client";
 import Link from "next/link";
-import { Fragment, useState } from "react";
+import { Fragment, useRef, useState } from "react";
 import type { ReplayData } from "@/lib/demo-data";
-import { Button, Icon, StatusLabel, StepIcon } from "@/components/ui";
+import { Button, Icon, StatusLabel } from "@/components/ui";
 import { useToast } from "@/components/toast";
 import { ReplayPlayer } from "@/components/replay-player";
+import { StepTimeline } from "@/components/step-timeline";
 import { useRunTracker } from "@/components/run-tracker";
+
+const TABS = [
+  ["console", "Console"],
+  ["network", "Network"],
+  ["dom", "Page HTML"],
+] as const;
+type Tab = (typeof TABS)[number][0];
 
 /**
  * owner: signed-in owner of the run (inside the app shell, real "Run again").
@@ -15,10 +23,14 @@ import { useRunTracker } from "@/components/run-tracker";
 export function ReplayView({ data, shareId, mode, flowId }: { data: ReplayData; shareId: string; mode: "owner" | "public" | "demo"; flowId?: string }) {
   const notify = useToast();
   const tracker = useRunTracker();
-  const [tab, setTab] = useState<"console" | "network" | "dom">("console");
+  const [tab, setTab] = useState<Tab>("console");
   const [rerunning, setRerunning] = useState(false);
+  const tabRefs = useRef<Record<string, HTMLButtonElement | null>>({});
   const passed = data.steps.filter((s) => s.status === "passed").length;
   const failed = data.status === "FAILED";
+  const failIdx = data.failedStep ?? data.steps.findIndex((s) => s.status === "failed");
+  const failStep = failIdx !== null && failIdx >= 0 ? data.steps[failIdx] : undefined;
+  const counts: Record<Tab, number> = { console: data.consoleErrors.length, network: data.networkErrors.length, dom: 0 };
 
   const copy = async () => {
     const link = `${window.location.origin}/replay/${shareId}`;
@@ -37,83 +49,102 @@ export function ReplayView({ data, shareId, mode, flowId }: { data: ReplayData; 
     setRerunning(true);
     window.setTimeout(() => { setRerunning(false); notify("Sample re-run finished. In demo mode no site is visited."); }, 1400);
   };
-
-  const tabs = [
-    ["console", "Console", data.consoleErrors.length],
-    ["network", "Network", data.networkErrors.length],
-    ["dom", "Page HTML", 0],
-  ] as const;
+  const onTabKey = (e: React.KeyboardEvent) => {
+    const i = TABS.findIndex(([id]) => id === tab);
+    const next = e.key === "ArrowRight" ? (i + 1) % TABS.length : e.key === "ArrowLeft" ? (i + TABS.length - 1) % TABS.length : e.key === "Home" ? 0 : e.key === "End" ? TABS.length - 1 : -1;
+    if (next < 0) return;
+    e.preventDefault();
+    setTab(TABS[next][0]);
+    tabRefs.current[TABS[next][0]]?.focus();
+  };
+  const busy = rerunning || (mode === "owner" && !!flowId && tracker.running(flowId));
 
   return (
     <>
-      <div className="page-head">
+      <div className="page-head replay-head">
         <div>
           {mode === "owner" && flowId && <Link className="back" href={`/flows/${flowId}`}><Icon name="back" size={14} /> {data.flowName}</Link>}
           {mode === "demo" && <Link className="back" href="/monitors"><Icon name="back" size={14} /> Monitors</Link>}
           <h1>{data.flowName}</h1>
-          <p className="mono" style={{ display: "flex", gap: 12, flexWrap: "wrap", alignItems: "center" }}>
-            <StatusLabel status={failed ? "failed" : "passing"} />
-            <span>{data.domain}</span><span>{data.runLabel.toLowerCase()}</span><span>{data.detectedAt}</span>
-          </p>
+          <div className="facts">
+            <StatusLabel status={failed ? "failed" : "passing"} text={failed ? "Failed" : "Passed"} />
+            <span className="mono">{data.domain}</span>
+            <span>{data.detectedAt}</span>
+            <span className="mono faint">{data.runLabel.toLowerCase()}</span>
+          </div>
         </div>
-        <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
-          {mode !== "public" && (() => {
-            const busy = rerunning || (mode === "owner" && !!flowId && tracker.running(flowId));
-            return <Button onClick={rerun} disabled={busy}><Icon name="refresh" size={14} className={busy ? "spin" : undefined} />{busy ? "Running…" : "Run again"}</Button>;
-          })()}
+        <div className="head-actions">
+          {mode !== "public" && (
+            <Button onClick={rerun} disabled={busy}><Icon name="refresh" size={14} className={busy ? "spin" : undefined} />{busy ? "Running…" : "Run again"}</Button>
+          )}
           <Button variant="primary" onClick={copy}><Icon name="link" size={14} /> Copy share link</Button>
         </div>
       </div>
 
-      <section className={`why ${failed ? "" : "ok"}`} aria-label="Summary">
-        <Icon name={failed ? "x-circle" : "check-circle"} size={20} />
-        <div>
-          <h2>{data.summaryTitle}</h2>
-          <p>{data.summaryBody}</p>
-          {data.suggestion && <p className="fix"><b>What to check:</b> {data.suggestion}</p>}
-          {data.evidence.length > 0 && <ul>{data.evidence.map((e) => <li key={e}>{e}</li>)}</ul>}
-        </div>
-      </section>
+      {failed ? (
+        <section className="story" aria-labelledby="story-h">
+          <div className="story-what">
+            <span className="story-label"><Icon name="x-circle" size={15} /> What broke</span>
+            <h2 id="story-h">{data.summaryTitle}</h2>
+            <p>{data.summaryBody}</p>
+          </div>
+          <div className="story-where">
+            <span className="story-label"><Icon name="cursor" size={15} /> Where</span>
+            {failStep ? (
+              <>
+                <p className="story-step"><span className="num">Step {failIdx! + 1} of {data.steps.length}</span>{failStep.instruction}</p>
+                <p className="story-meta"><span className="mono">{data.domain}</span> · {data.viewport === "mobile" ? "phone" : "desktop"} · {passed} step{passed === 1 ? "" : "s"} passed before it</p>
+              </>
+            ) : (
+              <p className="story-step">Before the first step: the start page <span className="mono">{data.startUrl}</span> didn’t load.</p>
+            )}
+          </div>
+          <div className="story-check">
+            <span className="story-label"><Icon name="search" size={15} /> What to check</span>
+            <p>{data.suggestion || "Watch the recording, then look at the console and network tabs below."}</p>
+            {data.evidence.length > 0 && <ul>{data.evidence.map((e) => <li key={e}>{e}</li>)}</ul>}
+          </div>
+        </section>
+      ) : (
+        <section className="story ok" aria-labelledby="story-h">
+          <div className="story-what">
+            <span className="story-label"><Icon name="check-circle" size={15} /> Result</span>
+            <h2 id="story-h">{data.summaryTitle}</h2>
+            <p>{data.summaryBody}</p>
+          </div>
+        </section>
+      )}
 
       <div className="replay-grid">
-        <div style={{ display: "grid", gap: 16, minWidth: 0 }}>
-          {data.source === "demo" || data.videoUrl ? (
-            <ReplayPlayer videoUrl={data.videoUrl} />
+        <div className="rg-video">
+          {data.videoUrl ? (
+            <ReplayPlayer videoUrl={data.videoUrl} poster={failStep?.screenshot ?? undefined} label={data.viewport === "mobile" ? "390 × 844 · phone" : "1440 × 900 · desktop"} sample={data.source === "demo"} />
           ) : (
-            // A real run without a stored video: say so rather than showing the sample checkout.
+            // A real run without a stored video: say so rather than showing a sample.
             <section className="panel player" aria-label="Recording">
               <div className="player-bar"><span>Recording</span></div>
-              <p className="muted" style={{ padding: "40px 20px", textAlign: "center", fontSize: 14 }}>
-                No video for this run. Recordings are kept for 7 days (30 for failures), or the upload didn’t finish. The steps and logs below are from the real run.
+              <p className="player-empty">
+                No video for this run. Recordings are kept for 7 days (30 for failures), or the upload didn’t finish. The steps and logs here are from the real run.
               </p>
             </section>
           )}
-          <section className="panel" aria-labelledby="steps-h">
-            <div className="panel-head"><h2 id="steps-h">Steps</h2><span className="meta num">{passed} of {data.steps.length} passed</span></div>
-            <ol className="steplog">
-              {data.steps.map((s, i) => (
-                <li key={i} className={s.status}>
-                  <StepIcon status={s.status} />
-                  <div>
-                    <span className="faint num">{i + 1}.</span> {s.instruction}
-                    {s.error && <div className="err">{s.error}</div>}
-                  </div>
-                  <span className="dur">{s.status === "skipped" ? "skipped" : s.duration}</span>
-                </li>
-              ))}
-            </ol>
-          </section>
         </div>
 
-        <section className="panel" aria-label="Diagnostics">
-          <div className="tabs" role="tablist">
-            {tabs.map(([id, title, n]) => (
-              <button role="tab" key={id} id={`tab-${id}`} aria-controls="tabpanel" aria-selected={tab === id} onClick={() => setTab(id)}>
-                {title}{n > 0 && <span className="n">{n}</span>}
+        <section className="panel rg-steps" aria-labelledby="steps-h">
+          <div className="panel-head"><h2 id="steps-h">Steps</h2><span className="meta num">{passed} of {data.steps.length} passed</span></div>
+          <StepTimeline steps={data.steps} />
+        </section>
+
+        <section className="panel rg-diag" aria-labelledby="diag-h">
+          <div className="panel-head"><h2 id="diag-h">For whoever fixes it</h2><span className="meta">errors seen during the run</span></div>
+          <div className="tabs" role="tablist" aria-label="Diagnostics" onKeyDown={onTabKey}>
+            {TABS.map(([id, title]) => (
+              <button role="tab" key={id} id={`tab-${id}`} ref={(el) => { tabRefs.current[id] = el; }} aria-controls="tabpanel" aria-selected={tab === id} tabIndex={tab === id ? 0 : -1} onClick={() => setTab(id)}>
+                {title}{counts[id] > 0 && <span className="n">{counts[id]}</span>}
               </button>
             ))}
           </div>
-          <div className="tab-body" role="tabpanel" id="tabpanel" aria-labelledby={`tab-${tab}`}>
+          <div className="tab-body" role="tabpanel" id="tabpanel" aria-labelledby={`tab-${tab}`} tabIndex={0}>
             {tab === "console" && (
               data.consoleErrors.length === 0 ? <p className="muted">No console errors during this run.</p> :
               data.consoleErrors.map((c, i) => (

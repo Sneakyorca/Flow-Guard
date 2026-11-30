@@ -49,7 +49,7 @@ const passingNames = [
 ];
 
 export const demoFlows: DemoFlow[] = [
-  { id: "f-checkout", name: "Guest Checkout & Paystack Modal", domain: "shopkemi.com", status: "failed", time: "14m ago", detail: "Step 4 · Button “Pay Now” unresponsive", duration: 11, schedule: "Every 1 hour" },
+  { id: "f-checkout", name: "Guest Checkout & Paystack Modal", domain: "shopkemi.com", status: "failed", time: "14m ago", detail: "Step 5 · “Pay now” did nothing", duration: 11, schedule: "Every 1 hour" },
   { id: "f-signup", name: "New User Signup + Onboarding", domain: "app.ledgerly.co", status: "passing", time: "8m ago", detail: "All 5 steps completed successfully", duration: 3.8, schedule: "Every 1 hour" },
   { id: "f-demo", name: "Pricing Page → Book Demo Form", domain: "ledgerly.co", status: "warning", time: "22m ago", detail: "Slow API response · 4,900ms", duration: 4.9, schedule: "Every 1 hour" },
   ...passingNames.map((name, i) => ({
@@ -82,7 +82,7 @@ export function demoCharts(flows: DemoFlow[]): RangeBuckets {
 }
 
 export const demoActivity: Array<{ status: Status; title: string; desc: string; time: string }> = [
-  { status: "failed", title: "Checkout flow failed", desc: "shopkemi.com · Step 4: Pay Now", time: "14m ago" },
+  { status: "failed", title: "Checkout flow failed", desc: "shopkemi.com · Step 5: “Pay now” did nothing", time: "14m ago" },
   { status: "passing", title: "Signup flow passed", desc: "app.ledgerly.co · All 5 steps completed", time: "8m ago" },
   { status: "warning", title: "Slow response detected", desc: "ledgerly.co · API latency exceeded 3s", time: "22m ago" },
 ];
@@ -104,7 +104,12 @@ export interface ReplayData {
   detectedAt: string;
   summaryTitle: string;
   summaryBody: string;
-  steps: Array<{ instruction: string; status: "passed" | "failed" | "skipped"; duration: string; error?: string }>;
+  steps: Array<{ instruction: string; status: "passed" | "failed" | "skipped"; duration: string; error?: string; /** Image URL of the page right after this step. */ screenshot?: string | null }>;
+  /** Index of the step that failed, or null. */
+  failedStep: number | null;
+  /** Page the flow starts on, and the screen size it runs at. */
+  startUrl: string;
+  viewport: "desktop" | "mobile";
   consoleErrors: Array<{ title: string; message: string; stack?: string; at: string }>;
   networkErrors: Array<{ method: string; path: string; status: number | null; statusText: string; at: string; details?: string }>;
   domSnapshot: string;
@@ -117,6 +122,11 @@ export interface ReplayData {
   durationSeconds: number;
 }
 
+/**
+ * The sample incident. Its video and step screenshots are a real recording: a small test shop
+ * opened in Chromium at 390 × 844, with "Pay now" broken on purpose
+ * (docs/research/screenshots/v3/tools/record-sample.mjs → public/sample/).
+ */
 export const demoReplay: ReplayData = {
   source: "demo",
   runLabel: "RUN #482",
@@ -124,25 +134,31 @@ export const demoReplay: ReplayData = {
   flowName: "Guest Checkout & Paystack Modal",
   domain: "shopkemi.com",
   detectedAt: "Failed Oct 24, 14:02 UTC · sample incident",
-  summaryTitle: "A JavaScript error broke step 4 (“Pay Now”)",
-  summaryBody: "Steps 1–3 passed. Clicking “Pay Now” threw a TypeError before the Paystack modal could open, so no customer can pay right now.",
+  summaryTitle: "A JavaScript error stopped “Pay now” from working",
+  summaryBody: "Steps 1–4 passed. Clicking “Pay now” threw a TypeError before the Paystack window could open, so no customer can pay right now.",
+  failedStep: 4,
+  startUrl: "https://shopkemi.com/",
+  viewport: "mobile",
   steps: [
-    { instruction: "Navigate to shopkemi.com", status: "passed", duration: "1.2s" },
-    { instruction: "Add Everyday Body Oil to cart", status: "passed", duration: "2.4s" },
-    { instruction: "Fill contact & delivery details", status: "passed", duration: "3.1s" },
+    { instruction: "Check that “Everyday Body Oil” is visible", status: "passed", duration: "1.2s", screenshot: "/sample/step-01.jpg" },
+    { instruction: "Click “Add to bag”", status: "passed", duration: "1.4s", screenshot: "/sample/step-02.jpg" },
+    { instruction: "Type “ada.k@example.com” into the email field", status: "passed", duration: "1.1s", screenshot: "/sample/step-03.jpg" },
+    { instruction: "Type “0803 555 0142” into the phone field", status: "passed", duration: "1.0s", screenshot: "/sample/step-04.jpg" },
     {
-      instruction: "Click “Pay Now” and assert Paystack modal opens",
+      instruction: "Click “Pay now”",
       status: "failed",
       duration: "4.3s",
-      error: "TimeoutError: Click intent 'Pay Now' triggered uncaught TypeError: Cannot read properties of undefined (reading 'initialize')",
+      error: "TypeError: Cannot read properties of undefined (reading 'setup'). The Paystack window never opened.",
+      screenshot: "/sample/step-05.jpg",
     },
+    { instruction: "Check that “Paystack” is visible", status: "skipped", duration: "" },
   ],
   consoleErrors: [
     {
       title: "TypeError",
-      message: "Cannot read properties of undefined\n(reading 'initialize')",
-      stack: "at initializePayment\n  checkout.js:142:18\nat HTMLButtonElement.onClick\n  checkout.js:98:5\nat dispatchEvent\n  react-dom.production.js:216:9\nat processDispatchQueue\n  react-dom.production.js:245:7",
-      at: "00:11.042",
+      message: "Cannot read properties of undefined\n(reading 'setup')",
+      stack: "at payNow\n  shopkemi.com/checkout:14:22\nat HTMLButtonElement.onclick\n  shopkemi.com/checkout:1:1",
+      at: "00:07.412",
     },
   ],
   networkErrors: [
@@ -151,25 +167,25 @@ export const demoReplay: ReplayData = {
       path: "/api/checkout",
       status: 500,
       statusText: "500 Internal Server Error",
-      at: "00:11.103",
-      details: 'Request headers\nContent-Type: application/json\n\nRequest body\n{ "amount": 20500,\n  "currency": "NGN" }\n\nResponse · 1,240ms\n{ "error": "Payment provider\n  initialization failed" }',
+      at: "00:07.398",
+      details: 'Request body\n{ "amount": 20500,\n  "currency": "NGN" }\n\nResponse\n{ "error": "Payment provider\n  initialization failed" }',
     },
   ],
   domSnapshot:
-    '<main id="checkout">\n  <form id="payment-form">\n    <input type="email"\n      value="amara@example.com" />\n    <button id="pay-now"\n      type="submit">\n      Pay Now\n    </button>\n  </form>\n  <!-- Paystack modal not found -->\n</main>',
+    '<main>\n  <h1>Checkout</h1>\n  <input id="email" type="email"\n    value="ada.k@example.com" />\n  <input id="phone" type="tel"\n    value="0803 555 0142" />\n  <button id="pay" onclick="payNow()">\n    Pay now\n  </button>\n  <!-- Paystack window not found -->\n</main>',
   environment: [
-    ["Browser", "Chromium 147, mobile emulation"],
-    ["Viewport", "390 × 844 · iPhone 15"],
-    ["Runner", "GitHub Actions, us-east"],
-    ["Total duration", "11.0 seconds"],
+    ["Browser", "Chromium, mobile emulation"],
+    ["Viewport", "390 × 844 · iPhone-sized"],
+    ["Runner", "GitHub Actions"],
+    ["Total duration", "8.9 seconds"],
   ],
-  suggestion: "Check that the Paystack inline script (js.paystack.co) loads on the checkout page, and look at /api/checkout in your server logs for 14:02 UTC.",
+  suggestion: "Check that the Paystack script (js.paystack.co) loads on your checkout page, then look at /api/checkout in your server logs around 14:02 UTC.",
   evidence: [
-    "JavaScript error: TypeError: Cannot read properties of undefined (reading 'initialize')",
+    "JavaScript error: TypeError: Cannot read properties of undefined (reading 'setup')",
     "POST shopkemi.com/api/checkout returned 500",
   ],
-  videoUrl: null,
-  durationSeconds: 11,
+  videoUrl: "/sample/checkout.webm",
+  durationSeconds: 9,
 };
 
 export const DEMO_REPLAY_ID = "482";
@@ -222,7 +238,7 @@ export function demoDetail(f: DemoFlow): FlowDetail {
       status: p.s === "fail" ? "FAILED" : "PASSING",
       flaky: p.s === "flaky",
       durationMs: p.ms,
-      failedStep: p.s === "fail" ? 3 : null,
+      failedStep: p.s === "fail" ? 4 : null,
       summary: p.s === "fail" ? demoReplay.summaryTitle : p.s === "flaky" ? "Passed on retry" : "All steps passed",
       token: p.s === "fail" ? DEMO_REPLAY_ID : null,
     })),

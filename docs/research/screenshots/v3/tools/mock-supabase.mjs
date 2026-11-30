@@ -24,7 +24,7 @@ export const SCAN_RUNNING = "r".repeat(36);
 const WS = { id: "11111111-1111-1111-1111-111111111111", name: "Kemi Skincare", plan: "free", slack_webhook_url: "", alert_email: true, public_replays: true };
 const flows = [
   { id: "aaaaaaaa-0000-0000-0000-000000000001", name: "Guest checkout to Paystack", start_url: "https://shopkemi.com/", schedule_cron: "0 * * * *", status: "active", viewport: "mobile", created_at: new Date(now - 40 * DAY).toISOString(),
-    steps_json: [{ instruction: "Click “Everyday Body Oil”" }, { instruction: "Click “Add to bag”" }, { instruction: "Type {{random_email}} into the email field" }, { instruction: "Click “Pay now”" }, { instruction: "Check that “Paystack” is visible" }] },
+    steps_json: [{ instruction: "Check that “Everyday Body Oil” is visible" }, { instruction: "Click “Add to bag”" }, { instruction: "Type {{random_email}} into the email field" }, { instruction: "Type “0803 555 0142” into the phone field" }, { instruction: "Click “Pay now”" }, { instruction: "Check that “Paystack” is visible" }] },
   { id: "aaaaaaaa-0000-0000-0000-000000000002", name: "Signup", start_url: "https://app.ledgerly.co/signup", schedule_cron: "0 * * * *", status: "active", viewport: "desktop", created_at: new Date(now - 30 * DAY).toISOString(),
     steps_json: [{ instruction: "Type {{random_email}} into the email field" }, { instruction: "Type “correct-horse-42” into the password field and press Enter" }, { instruction: "Check that “Welcome” is visible" }] },
   { id: "aaaaaaaa-0000-0000-0000-000000000003", name: "Login", start_url: "https://app.ledgerly.co/login", schedule_cron: "0 */6 * * *", status: "paused", viewport: "desktop", created_at: new Date(now - 20 * DAY).toISOString(),
@@ -44,8 +44,8 @@ for (const f of flows) {
     const flaky = !failed && rand() < 0.015;
     runs.push({
       id: `${f.id.slice(0, 24)}${String(h).padStart(12, "0")}`, flow_id: f.id, status: failed ? "FAILED" : "PASSING", started_at: new Date(t).toISOString(),
-      duration_ms: Math.round(3500 + rand() * 2500 + (f === flows[0] ? 4000 : 0)), failed_step_index: failed ? 3 : null,
-      error_message: failed ? "Step 4 (“Click “Pay now””) failed: TypeError: Cannot read properties of undefined (reading 'setup')" : null,
+      duration_ms: Math.round(3500 + rand() * 2500 + (f === flows[0] ? 4000 : 0)), failed_step_index: failed ? 4 : null,
+      error_message: failed ? "Step 5 (“Click “Pay now””) failed: TypeError: Cannot read properties of undefined (reading 'setup')" : null,
       public_share_token: first ? RUN_TOKEN : `tok${f.id.slice(-4)}${String(h).padStart(30, "0")}`, flaky,
       explanation: failed ? { title: "A JavaScript error stopped “Pay now” from working" } : null,
     });
@@ -53,8 +53,8 @@ for (const f of flows) {
 }
 
 const publicRun = {
-  id: runs[0].id, status: "FAILED", started_at: runs[0].started_at, duration_ms: 11040, failed_step_index: 3,
-  error_message: "Step 4 failed", attempts: 2, flaky: false, video_path: null,
+  id: runs[0].id, status: "FAILED", started_at: runs[0].started_at, duration_ms: 11040, failed_step_index: 4,
+  error_message: "Step 5 failed", attempts: 2, flaky: false, video_path: `${WS.id}/${runs[0].id}/video.webm`,
   explanation: {
     title: "A JavaScript error stopped “Pay now” from working",
     detail: "Clicking “Pay now” threw a TypeError before the Paystack window opened, so customers can’t pay.",
@@ -64,11 +64,12 @@ const publicRun = {
   console_logs: [{ type: "pageerror", text: "TypeError: Cannot read properties of undefined (reading 'setup')\n    at payNow (https://shopkemi.com/checkout.js:142:18)", at_ms: 9800 }],
   network_errors: [{ method: "POST", url: "https://shopkemi.com/api/checkout", status: 500, status_text: "Internal Server Error", resource_type: "fetch", at_ms: 9900 }],
   steps: [
-    { index: 0, instruction: "Click “Everyday Body Oil”", status: "passed", duration_ms: 1200, actions: [], reasoning: "", screenshot: "steps/step-01.jpg" },
-    { index: 1, instruction: "Click “Add to bag”", status: "passed", duration_ms: 900, actions: [], reasoning: "", screenshot: "steps/step-02.jpg" },
-    { index: 2, instruction: "Type ada.k@example.com into the email field", status: "passed", duration_ms: 1500, actions: [], reasoning: "", screenshot: "steps/step-03.jpg" },
-    { index: 3, instruction: "Click “Pay now”", status: "failed", duration_ms: 6100, actions: [], reasoning: "", error: "TypeError: Cannot read properties of undefined (reading 'setup')", screenshot: "steps/step-04.jpg" },
-    { index: 4, instruction: "Check that “Paystack” is visible", status: "skipped", duration_ms: 0, actions: [], reasoning: "Skipped after an earlier failure." },
+    { index: 0, instruction: "Check that “Everyday Body Oil” is visible", status: "passed", duration_ms: 1200, actions: [], reasoning: "", screenshot: "steps/step-01.jpg" },
+    { index: 1, instruction: "Click “Add to bag”", status: "passed", duration_ms: 1400, actions: [], reasoning: "", screenshot: "steps/step-02.jpg" },
+    { index: 2, instruction: "Type “ada.k@example.com” into the email field", status: "passed", duration_ms: 1100, actions: [], reasoning: "", screenshot: "steps/step-03.jpg" },
+    { index: 3, instruction: "Type “0803 555 0142” into the phone field", status: "passed", duration_ms: 1000, actions: [], reasoning: "", screenshot: "steps/step-04.jpg" },
+    { index: 4, instruction: "Click “Pay now”", status: "failed", duration_ms: 6100, actions: [], reasoning: "", error: "TypeError: Cannot read properties of undefined (reading 'setup')", screenshot: "steps/step-05.jpg" },
+    { index: 5, instruction: "Check that “Paystack” is visible", status: "skipped", duration_ms: 0, actions: [], reasoning: "Skipped after an earlier failure." },
   ],
   flow: { name: flows[0].name, start_url: flows[0].start_url, viewport: "mobile", steps: flows[0].steps_json },
 };
@@ -148,16 +149,16 @@ const server = createServer(async (req, res) => {
   }
   if (p.startsWith("/storage/v1/object/sign/replays/")) {
     const paths = body ? JSON.parse(body).paths : null;
-    const signed = (key) => `/storage/v1/object/public-mock/${key}`;
+    const signed = (key) => `/object/public-mock/${key}`;
     if (paths) return json(res, 200, paths.map((k) => ({ path: k, signedURL: signed(k), error: null })));
     return json(res, 200, { signedURL: signed(p.replace("/storage/v1/object/sign/replays/", "")) });
   }
   if (p.startsWith("/storage/v1/object/sign/replays")) {
     const { paths } = JSON.parse(body || "{}");
-    return json(res, 200, (paths ?? []).map((k) => ({ path: k, signedURL: `/storage/v1/object/public-mock/${k}`, error: null })));
+    return json(res, 200, (paths ?? []).map((k) => ({ path: k, signedURL: `/object/public-mock/${k}`, error: null })));
   }
   if (p.startsWith("/storage/v1/object/public-mock/")) {
-    const name = p.split("/").pop();
+    const name = p.split("/").pop().split("?")[0].replace("video.webm", "checkout.webm");
     const file = join(here, "..", "..", "..", "..", "..", "apps", "web", "public", "sample", name);
     if (existsSync(file)) {
       res.writeHead(200, { "Content-Type": name.endsWith(".webm") ? "video/webm" : "image/jpeg" });

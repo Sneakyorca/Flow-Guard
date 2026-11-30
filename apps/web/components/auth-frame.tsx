@@ -1,6 +1,6 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
-import { Wordmark } from "./shell";
+import { Wordmark } from "./brand-mark";
 
 /** Plain page around the login/sign-up card: wordmark, the card, one line of reassurance. */
 export function AuthFrame({ children }: { children: ReactNode }) {

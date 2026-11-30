@@ -6,6 +6,7 @@ import { AppShell } from "@/components/shell";
 import { PublicHeader } from "@/components/public-header";
 import { redactDeep, redactSecrets } from "@flowguard/shared";
 import { ToastProvider } from "@/components/toast";
+import { Icon } from "@/components/ui";
 import { LandingFooter } from "@/components/scanner";
 import { getLiveData } from "@/lib/live";
 import { getReplay } from "@/lib/replay";
@@ -59,16 +60,17 @@ export default async function ReplayPage({ params }: { params: Promise<{ runId: 
   return (
     <ToastProvider>
       <PublicHeader />
-      <main className="public-replay">
+      <main className="public-replay" id="content">
         <p className="public-note">
-          {data.source === "demo" ? "A sample failure, so you can see what an Oluso replay looks like." : "Someone shared this Oluso run with you. You can see this one run and nothing else from their account."}
+          <Icon name="info" size={15} />
+          <span>{data.source === "demo" ? "A sample failure on a test shop, so you can see what an Oluso replay looks like." : "Someone shared this Oluso run with you. You can see this one run and nothing else from their account. Passwords, card numbers and tokens are masked."}</span>
         </p>
         {/* Anyone with the link sees this: mask passwords, card numbers and tokens. The owner's view above is unmasked. */}
         <ReplayView data={redactDeep(data)} shareId={runId} mode="public" />
         <section className="cta-band" aria-labelledby="cta-h">
           <div>
-            <h2 id="cta-h">Get a recording like this when your own site breaks</h2>
-            <p>Oluso opens your signup, login or checkout in a real browser every hour. Free while in beta, no card.</p>
+            <h2 id="cta-h">Get a replay like this when your own site breaks</h2>
+            <p>Oluso clicks through your signup, login or checkout in a real browser every hour. Free while in beta, no card.</p>
           </div>
           <Link className="btn accent lg" href={live ? "/flows/new" : "/signup"}>Monitor your own site free</Link>
         </section>
