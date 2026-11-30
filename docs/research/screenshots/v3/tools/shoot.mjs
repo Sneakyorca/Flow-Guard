@@ -72,7 +72,42 @@ async function settle(p) {
 }
 
 const browser = await chromium.launch();
-if (flag === "--overflow") {
+if (flag === "--contrast") {
+  // WCAG contrast of every element that has its own text, against the first opaque background behind it.
+  const bad = new Set();
+  for (const [name, path, user] of ROUTES) {
+    for (const scheme of ["light", "dark"]) {
+      for (const w of [375, 1440]) {
+        const [ctx, p] = await page(browser, w, scheme, user);
+        await p.goto(BASE + path, { waitUntil: "domcontentloaded" });
+        await settle(p);
+        const found = await p.evaluate(() => {
+          const rgb = (c) => { const srgb = c.startsWith("color(srgb"); const m = c.replace("color(srgb", "").match(/[\d.e-]+/g)?.map(Number) ?? [0, 0, 0, 0]; const k = srgb ? 255 : 1; return { r: m[0] * k, g: m[1] * k, b: m[2] * k, a: m.length > 3 ? m[3] : 1 }; };
+          const lum = ({ r, g, b }) => [r, g, b].map((v) => v / 255).map((v) => (v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4)).reduce((s, v, i) => s + v * [0.2126, 0.7152, 0.0722][i], 0);
+          const mix = (top, bot) => ({ r: top.r * top.a + bot.r * (1 - top.a), g: top.g * top.a + bot.g * (1 - top.a), b: top.b * top.a + bot.b * (1 - top.a), a: 1 });
+          const bgOf = (el) => { const layers = []; for (let e = el; e; e = e.parentElement) { const c = rgb(getComputedStyle(e).backgroundColor); if (c.a > 0) { layers.push(c); if (c.a >= 1) break; } } let out = { r: 255, g: 255, b: 255, a: 1 }; for (const l of layers.reverse()) out = mix(l, out); return out; };
+          const out = [];
+          for (const el of document.querySelectorAll("body *")) {
+            if (!["SVG", "PATH", "VIDEO", "IMG"].includes(el.tagName.toUpperCase()) && [...el.childNodes].some((n) => n.nodeType === 3 && n.textContent.trim())) {
+              const cs = getComputedStyle(el);
+              if (cs.visibility === "hidden" || cs.display === "none" || el.closest("[aria-hidden=true]") || el.closest(".sr-only") || el.closest(":disabled") || el.closest("mark.ph")) continue;
+              const r = el.getBoundingClientRect(); if (!r.width || !r.height) continue;
+              const fg = mix(rgb(cs.color), bgOf(el)); const bg = bgOf(el);
+              const L1 = lum(fg), L2 = lum(bg); const ratio = (Math.max(L1, L2) + 0.05) / (Math.min(L1, L2) + 0.05);
+              const size = parseFloat(cs.fontSize), bold = Number(cs.fontWeight) >= 700;
+              const need = size >= 24 || (bold && size >= 18.66) ? 3 : 4.5;
+              if (ratio < need) out.push(`${el.tagName.toLowerCase()}.${[...el.classList].join(".")} "${el.textContent.trim().slice(0, 30)}" ${ratio.toFixed(2)}`);
+            }
+          }
+          return out;
+        });
+        for (const f of found) bad.add(`${scheme} ${name}: ${f}`);
+        await ctx.close();
+      }
+    }
+  }
+  console.log(bad.size ? [...bad].join("\n") : "All text passes WCAG AA contrast.");
+} else if (flag === "--overflow") {
   const bad = [];
   for (const [name, path, user] of ROUTES) {
     for (const w of [320, 375, 414, 768, 1024, 1440]) {

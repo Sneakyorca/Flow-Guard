@@ -178,7 +178,7 @@ function FlowDetailView({ d }: { d: FlowDetail }) {
           ) : (
             <div className="table-scroll">
               <table className="runs-table">
-                <thead><tr><th scope="col">When</th><th scope="col">Result</th><th scope="col" className="r">Time</th><th scope="col"><span className="sr-only">Replay</span></th></tr></thead>
+                <thead><tr><th scope="col">When</th><th scope="col">Result</th><th scope="col" className="r col-time">Time</th><th scope="col" className="col-replay"><span className="sr-only">Replay</span></th></tr></thead>
                 <tbody>
                   {(allRuns ? d.runs : d.runs.slice(0, 12)).map((r) => {
                     const failed = r.status === "FAILED";
@@ -191,11 +191,12 @@ function FlowDetailView({ d }: { d: FlowDetail }) {
                             <span>
                               <b className={failed ? "t-bad" : r.flaky ? "t-warn" : ""}>{failed ? (r.failedStep !== null ? `Failed at step ${r.failedStep + 1}` : "Failed") : r.flaky ? "Passed on retry" : "Passed"}</b>
                               {failed && <span className="run-why">{r.summary}</span>}
+                              {r.token && <Link className="link run-link-sm" href={`/replay/${r.token}`}>{failed ? "Watch replay" : "Replay"}</Link>}
                             </span>
                           </span>
                         </td>
-                        <td className="num muted r">{formatMs(r.durationMs)}</td>
-                        <td className="r">{r.token && <Link className="link nowrap" href={`/replay/${r.token}`}>{failed ? "Watch replay" : "Replay"}</Link>}</td>
+                        <td className="num muted r col-time">{formatMs(r.durationMs)}</td>
+                        <td className="r col-replay">{r.token && <Link className="link nowrap" href={`/replay/${r.token}`}>{failed ? "Watch replay" : "Replay"}</Link>}</td>
                       </tr>
                     );
                   })}

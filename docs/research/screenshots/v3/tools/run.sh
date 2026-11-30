@@ -23,7 +23,7 @@ serve() {
 # 1. Sample mode: no Supabase.
 NEXT_PUBLIC_SUPABASE_URL= NEXT_PUBLIC_SUPABASE_ANON_KEY= serve
 (cd "$TOOLS" && node shoot.mjs "$OUT" demo $FLAG)
-kill "$SERVER"; pkill -f "next start" || true; pkill -f next-server || true; SERVER=""; sleep 1
+kill "$SERVER" 2>/dev/null || true; pkill -f "next start" || true; pkill -f next-server || true; SERVER=""; sleep 1
 
 # 2. "Live" mode against the mock.
 node "$TOOLS/mock-supabase.mjs" & MOCK=$!

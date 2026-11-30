@@ -74,8 +74,8 @@ export function ScanForm({ id = "scan", variant = "accent", onDemoDone }: { id?:
         {supabaseConfigured
           ? <>Free, no account. We open up to 15 public pages once, on a phone-sized screen. Only scan sites you’re happy for us to visit (<Link className="link" href="/terms">terms</Link>).</>
           : state === "done"
-          ? <>Scans aren’t switched on in this copy of Oluso, so nothing was sent to {host || "your site"}. The example report below is real output from another site.</>
-          : <>Scans aren’t switched on in this copy of Oluso yet. The example report below is real output from a test shop.</>}
+          ? <>Scans aren’t switched on in this copy of Oluso, so nothing was sent to {host || "your site"}. The example report on this page is real output from another site.</>
+          : <>Scans aren’t switched on in this copy of Oluso yet. The example report on this page is real output from a test shop.</>}
       </p>
     </>
   );

@@ -117,3 +117,57 @@ Screenshots: `screenshots/v2/before/` (the state at the start of this round) and
 - [Atlassian Statuspage: historical uptime](https://support.atlassian.com/statuspage/docs/display-historical-uptime-of-components), [Status.io status charts](https://kb.status.io/design/status-charts/)
 - [Sentry: issue details](https://docs.sentry.io/product/issues/issue-details)
 - [Vercel Geist](https://vercel.com/geist), [Linear: how we redesigned the Linear UI](https://linear.app/blog/how-we-redesigned-the-linear-ui)
+
+---
+
+# Round 3 (December 2026): polish, not a redesign
+
+Screenshots: `screenshots/v3/before/` and `screenshots/v3/after/`, every route at 375 and 1440 px, light and dark (`<route>-<width>-<scheme>.jpg`). The tools that took them are in `screenshots/v3/tools/` (see its README).
+
+The look stays: warm paper, ink, one orange accent, IBM Plex, sentence case, plain copy. What changed is hierarchy, the story each page tells, and the gaps a first-time visitor or user falls into.
+
+## Brand mark
+
+The "checked path" is now a curved route (start point, middle point, the last point in signal orange) instead of two straight segments. It reads as a journey rather than a line chart, survives 16 px, and has no ring around the orange point, which turned to mud at favicon size. One definition (`MARK` in `lib/brand.ts`) feeds `app/icon.svg`, the in-app `BrandMark`, the Apple and PWA icons and the share cards. The wordmark is "Oluso" in Plex Sans semibold at −0.025em, next to the mark. (It's live text, not outlines: the font-outlining tool couldn't be installed in this environment. Plex is self-hosted and also loaded into the share-card renderer, so it looks the same everywhere.)
+
+## Landing page
+
+Order follows the questions a shop owner asks, in the order they ask them:
+
+1. **Is my checkout working?** The free scan stays the hero. Next to it is a real screenshot of a broken checkout with the alert you'd get, so the product is visible before any copy explains it.
+2. **What does the scan give me?** The real example report.
+3. **Is this for me?** Two cards (online shops, SaaS teams), each with an example flow written the way you'd write it in the builder. Paystack, Flutterwave, Bumpa and Selar are named.
+4. **How it works**: three steps, each ending in a different concrete artefact (a step, a run log, an alert), so they aren't three identical tiles.
+5. **A real replay.** We built a tiny test shop with a broken Pay button and recorded it in Chromium at phone size, a screenshot after each step, like the worker does (`tools/record-sample.mjs`). The drawn phone illustration is gone; the sample replay at `/replay/482` uses the same recording.
+6. **What you get when something breaks**: a two-column list, not tiles.
+7. **Pricing**: honest beta. ₦0, no card, 25 flows of 25 steps, what isn't included.
+8. **FAQ**: native `<details>`, keyboard-accessible with no script. It answers the objections from `brand.md`: real payments, code, false alarms, privacy, where checks run from.
+9. **Final call to action**: an ink band with the scan form again.
+
+## Replay page
+
+A failure is now told in three columns: **What broke** (the worker's one-sentence explanation), **Where** (step N of M, the step as written, the site and screen size) and **What to check** (the suggestion and the evidence lines). Under it, the video sits next to a **step timeline**: number, result, the step as written, time taken, and the screenshot taken right after it. Thumbnails open full size in a native `<dialog>` with previous/next. Real runs get signed URLs for each step's screenshot (the worker already stored them; the page didn't show them). Diagnostics tabs support arrow keys, Home and End.
+
+## Dashboard
+
+- **First run** (signed in, no flows): a three-step checklist (add a flow from a template, run it once, choose alerts) instead of a single paragraph.
+- **Builder**: four templates (checkout, signup, login, contact form); under every step a one-line hint that says what a run will do with it, or how to fix it ("Put the exact words in quotes…"). The hints come from `stepHint()` in `packages/shared`, which mirrors the worker's heuristic resolver and is unit-tested, including that every template step is understood. Plus one-tap step starters, move up/down, and the 25-step limit shown.
+- **Flow page**: run rows say "Failed at step 5" with a replay link; the empty state has Run now in it.
+- **Alerts**: "where alerts go" with an example alert, "sharing" separately, one Save for both. **Settings**: plan usage against 25 flows.
+
+## Everything else
+
+Help, Terms and Privacy share one reading layout with a sticky contents column. The 404, error, loading and not-found pages for replays and scans use the public header and a small drawing of the mark's route stopping short. The scan report puts a verdict next to the score ("A few things to fix") and a one-line summary above the table.
+
+## Accessibility
+
+- **Contrast**, measured on every text element of every route, light and dark (`shoot.mjs --contrast`): everything passes WCAG AA. Fixes: `--faint` went from 3.1:1 to 4.6:1 in light mode and from 4.3:1 to 5.5:1 in dark; amber from 4.46:1 to 5.5:1; orange buttons use `--accent-btn` (`#c9461f`, white text 4.8:1) in light mode and dark text on orange (6:1) in dark mode. `--accent` itself stays `#e4572e` for the mark, focus ring and markers (non-text, at least 3:1).
+- **Focus**: a visible ring on every control, including the search box and switches; a skip link on public pages.
+- **Keyboard**: FAQ, step thumbnails, the screenshot dialog (Esc closes it), diagnostics tabs (arrow keys) and the builder's reorder buttons all work without a mouse.
+- **No horizontal scrolling** at 320, 375, 414, 768, 1024 and 1440 px on any route, in sample mode and live mode (`shoot.mjs --overflow`). On phones, the flow page's run table drops the time and replay columns and puts the replay link under the result.
+
+## Not done in this round
+
+- The loading and crash pages are styled but not in the screenshots: they only show while a page is loading or has crashed.
+- No light/dark toggle; the theme follows the system setting, as before.
+- Charts kept their round-2 design apart from the new colours; the flow page's chart labels weren't rethought.

@@ -95,12 +95,12 @@ function AlertsView({ settings }: { settings: AlertSettings | null }) {
           <span><b>Public replay links</b><span>On: anyone with a run’s link can watch it, so whoever fixes it doesn’t need an account. Passwords, card numbers and tokens are masked on those pages. Off: links only open for you when you’re logged in.</span></span>
           <input className="switch" type="checkbox" role="switch" checked={publicReplays} onChange={(e) => setPublicReplays(e.target.checked)} disabled={locked} aria-label="Public replay links" />
         </label>
-        <div className="actions">
-          {!canSave && <span className="muted" style={{ marginRight: "auto", fontSize: 12.5 }}>Sample workspace: nothing is saved or sent.</span>}
-          <Button onClick={test} disabled={testing}><Icon name="bell" size={14} /> {testing ? "Sending…" : "Send test to Slack"}</Button>
-          <Button variant="primary" onClick={save} disabled={saving}><Icon name="check" size={14} /> {saving ? "Saving…" : "Save"}</Button>
-        </div>
       </section>
+      <div className="settings-actions">
+        {!canSave && <span className="muted">Sample workspace: nothing is saved or sent.</span>}
+        <Button onClick={test} disabled={testing}><Icon name="bell" size={14} /> {testing ? "Sending…" : "Send test to Slack"}</Button>
+        <Button variant="primary" onClick={save} disabled={saving}><Icon name="check" size={14} /> {saving ? "Saving…" : "Save alert settings"}</Button>
+      </div>
     </div>
   );
 }

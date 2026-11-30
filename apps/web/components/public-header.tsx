@@ -27,7 +27,7 @@ export async function PublicHeader({ extra, landing = false }: { extra?: { href:
           </nav>
         )}
         <nav className="site-actions" aria-label="Account">
-          {extra && <Link className="btn ghost" href={extra.href}>{extra.label}</Link>}
+          {extra && <Link className="btn ghost hide-sm" href={extra.href}>{extra.label}</Link>}
           {!supabaseConfigured ? (
             <>
               {!extra && !landing && <Link className="btn ghost hide-sm" href={`/replay/${DEMO_REPLAY_ID}`}>Sample replay</Link>}
