@@ -116,7 +116,7 @@ export function MonitorsView() {
           <Icon name="x-circle" size={20} />
           <div>
             <b>{failingFlow.name} is failing</b>
-            <p>{live ? `${failingFlow.detail} On ${failingFlow.domain}, ${failingFlow.time}.` : `Step 5 (“Pay now”) threw a JavaScript error on ${failingFlow.domain}, ${failingFlow.time}. Customers can’t pay.`}</p>
+            <p>{live ? `${failingFlow.detail.replace(/[.\s]*$/, ".")} On ${failingFlow.domain}, ${failingFlow.time}.` : `Step 5 (“Pay now”) threw a JavaScript error on ${failingFlow.domain}, ${failingFlow.time}. Customers can’t pay.`}</p>
           </div>
           <Link className="btn" href={failingFlow.replayToken ? `/replay/${failingFlow.replayToken}` : REPLAY}>Watch the replay <Icon name="arrow" /></Link>
         </div>

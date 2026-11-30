@@ -49,6 +49,11 @@ const ROUTES = mode === "demo"
       ["monitors-live", "/monitors", "full"],
       ["flow-live", `/flows/${FLOW}`, "full"],
       ["replay-owner", `/replay/${RUN_TOKEN}`, "full"],
+      // Loading and crash states, from special ids in mock-supabase.mjs.
+      ["loading-app", "/flows/aaaaaaaa-0000-0000-0000-0000000000aa", "full", "loading"],
+      ["error-app", "/flows/aaaaaaaa-0000-0000-0000-0000000000bb", "full"],
+      ["loading-public", `/replay/${"s".repeat(36)}`, "", "loading"],
+      ["error-public", `/replay/${"c".repeat(36)}`, ""],
     ];
 
 function sessionCookie(token) {
@@ -75,7 +80,7 @@ const browser = await chromium.launch();
 if (flag === "--contrast") {
   // WCAG contrast of every element that has its own text, against the first opaque background behind it.
   const bad = new Set();
-  for (const [name, path, user] of ROUTES) {
+  for (const [name, path, user, how] of ROUTES) { if (how === "loading") continue;
     for (const scheme of ["light", "dark"]) {
       for (const w of [375, 1440]) {
         const [ctx, p] = await page(browser, w, scheme, user);
@@ -109,7 +114,7 @@ if (flag === "--contrast") {
   console.log(bad.size ? [...bad].join("\n") : "All text passes WCAG AA contrast.");
 } else if (flag === "--overflow") {
   const bad = [];
-  for (const [name, path, user] of ROUTES) {
+  for (const [name, path, user, how] of ROUTES) { if (how === "loading") continue;
     for (const w of [320, 375, 414, 768, 1024, 1440]) {
       const [ctx, p] = await page(browser, w, "light", user);
       await p.goto(BASE + path, { waitUntil: "domcontentloaded" });
@@ -127,12 +132,18 @@ if (flag === "--contrast") {
   console.log(bad.length ? bad.join("\n") : "No horizontal overflow on any route.");
 } else {
   mkdirSync(outDir, { recursive: true });
-  for (const [name, path, user] of ROUTES) {
+  for (const [name, path, user, how] of ROUTES) {
     for (const w of [375, 1440]) {
       for (const scheme of ["light", "dark"]) {
         const [ctx, p] = await page(browser, w, scheme, user);
-        await p.goto(BASE + path, { waitUntil: "domcontentloaded" });
-        await settle(p);
+        if (how === "loading") {
+          // The page streams its loading state first; capture it before the slow data arrives.
+          p.goto(BASE + path, { waitUntil: "commit" }).catch(() => {});
+          await p.waitForTimeout(2500);
+        } else {
+          await p.goto(BASE + path, { waitUntil: "domcontentloaded" });
+          await settle(p);
+        }
         const file = join(outDir, `${name}-${w}-${scheme}.jpg`);
         await p.screenshot({ path: file, fullPage: true, type: "jpeg", quality: 70 });
         await ctx.close();

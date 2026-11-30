@@ -9,6 +9,7 @@ import { useToast } from "./toast";
 import { useWorkspaceName } from "./workspace";
 import { useFlows } from "./flows-store";
 import { useLive } from "./live-data";
+import { ThemeSwitch } from "./theme";
 
 /**
  * /alerts and /settings. Signed in: reads and writes the workspace row in Supabase.
@@ -138,6 +139,14 @@ function SettingsView() {
             <span className="hint">{live ? "Saved as you type." : "Kept in this browser only (sample workspace)."}</span>
             <input value={workspace} onChange={(e) => setWorkspace(e.target.value)} />
           </label>
+        </div>
+      </section>
+
+      <section className="panel" style={{ marginTop: 16 }} aria-labelledby="look-h">
+        <div className="panel-head"><h2 id="look-h">Appearance</h2><span className="meta">this browser only</span></div>
+        <div className="setting" style={{ borderBottom: 0 }}>
+          <span><b>Colour theme</b><span>Match your device, or always use light or dark.</span></span>
+          <ThemeSwitch labelled />
         </div>
       </section>
 

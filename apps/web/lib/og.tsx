@@ -1,7 +1,7 @@
 import "server-only";
 import { readFile } from "node:fs/promises";
 import { join } from "node:path";
-import { BRAND, markDataUri } from "./brand";
+import { BRAND, lockupDataUri, lockupWidth } from "./brand";
 
 export const OG_SIZE = { width: 1200, height: 630 };
 
@@ -24,10 +24,9 @@ export async function ogFonts() {
 export function OgFrame({ children, footer }: { children: React.ReactNode; footer: string }) {
   return (
     <div style={{ width: "100%", height: "100%", display: "flex", flexDirection: "column", background: BRAND.paper, color: BRAND.ink, fontFamily: "Plex", padding: "64px 72px" }}>
-      <div style={{ display: "flex", alignItems: "center", gap: 14 }}>
+      <div style={{ display: "flex" }}>
         {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img src={markDataUri(56)} width={56} height={56} alt="" />
-        <span style={{ fontSize: 36, fontWeight: 600, letterSpacing: -0.9 }}>{BRAND.name}</span>
+        <img src={lockupDataUri(56)} width={lockupWidth(56)} height={56} alt="" />
       </div>
       <div style={{ display: "flex", flexDirection: "column", flex: 1, justifyContent: "center" }}>{children}</div>
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", borderTop: `2px solid ${BRAND.line}`, paddingTop: 22, fontSize: 24, color: BRAND.muted }}>

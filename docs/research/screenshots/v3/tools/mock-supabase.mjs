@@ -20,6 +20,12 @@ const now = Date.now();
 export const RUN_TOKEN = "f".repeat(8) + "0".repeat(24) + "run1";
 export const SCAN_DONE = "d".repeat(36);
 export const SCAN_RUNNING = "r".repeat(36);
+// Special ids for screenshotting the loading and crash pages (nothing in the app knows them):
+const SLOW_FLOW = "aaaaaaaa-0000-0000-0000-0000000000aa";   // flow page waits 15 s → (app)/loading.tsx
+const CRASH_FLOW = "aaaaaaaa-0000-0000-0000-0000000000bb";  // steps_json isn't a list → (app)/error.tsx
+const SLOW_RUN = "s".repeat(36);                             // replay waits 15 s → app/loading.tsx
+const CRASH_RUN = "c".repeat(36);                            // steps isn't a list → app/error.tsx
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 const WS = { id: "11111111-1111-1111-1111-111111111111", name: "Kemi Skincare", plan: "free", slack_webhook_url: "", alert_email: true, public_replays: true };
 const flows = [
@@ -131,6 +137,8 @@ const server = createServer(async (req, res) => {
   if (p.startsWith("/auth/v1/")) return json(res, 400, { msg: "not supported by the mock" });
   if (p === "/rest/v1/rpc/get_public_run") {
     const { token } = JSON.parse(body || "{}");
+    if (token === SLOW_RUN) { await sleep(15_000); return json(res, 200, publicRun); }
+    if (token === CRASH_RUN) return json(res, 200, { ...publicRun, steps: "not a list" });
     return token === RUN_TOKEN ? json(res, 200, publicRun) : json(res, 200, null);
   }
   if (p === "/rest/v1/rpc/get_public_scan") {
@@ -138,6 +146,11 @@ const server = createServer(async (req, res) => {
     if (token === SCAN_DONE) return json(res, 200, { id: "s1", url: scanReport.url, status: "done", score: 72, report: scanReport, video_path: null, created_at: scanReport.started_at });
     if (token === SCAN_RUNNING) return json(res, 200, { id: "s2", url: "https://shopkemi.com/", status: "running", score: null, report: null, video_path: null, created_at: new Date(Date.now() - 38_000).toISOString() });
     return json(res, 200, null);
+  }
+  if (p === "/rest/v1/flows" && url.searchParams.get("id") === `eq.${SLOW_FLOW}`) await sleep(15_000);
+  if (p === "/rest/v1/flows" && url.searchParams.get("id") === `eq.${CRASH_FLOW}` && userFor(req)) {
+    const crash = { ...flows[0], id: CRASH_FLOW, steps_json: "not a list" };
+    return (req.headers.accept || "").includes("vnd.pgrst.object") ? json(res, 200, crash) : json(res, 200, [crash]);
   }
   if (p.startsWith("/rest/v1/")) {
     const table = p.split("/")[3];

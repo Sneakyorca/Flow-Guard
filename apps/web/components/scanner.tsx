@@ -7,6 +7,7 @@ import { DEMO_REPLAY_ID, sampleScan } from "@/lib/demo-data";
 import { Button, Icon } from "./ui";
 import { ReplayPlayer } from "./replay-player";
 import { Wordmark } from "./brand-mark";
+import { ThemeSwitch } from "./theme";
 
 /**
  * The free-scan form. With Supabase connected it posts to /api/scans, which queues the scan
@@ -142,6 +143,7 @@ export function LandingFooter() {
           <Link className="link" href="/help">Help</Link>
           <Link className="link" href="/terms">Terms</Link>
           <Link className="link" href="/privacy">Privacy</Link>
+          <ThemeSwitch />
         </nav>
       </div>
     </footer>

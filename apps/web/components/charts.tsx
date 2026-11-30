@@ -79,6 +79,50 @@ function runsLine(b: Bucket): string {
   return `${total} run${total === 1 ? "" : "s"}: ${parts.join(", ")}`;
 }
 
+/** What one bar covers, in words: "hour", "6 hours", "day". */
+export function slotWord(size: number): string {
+  return size >= 86_400_000 ? "day" : size === 3_600_000 ? "hour" : `${Math.round(size / 3_600_000)} hours`;
+}
+
+/**
+ * Time labels under a chart, in the viewer's local time: every few hours (24h), each new
+ * day (7d), or every week (30d), thinned so labels stay at least ~64px apart. Rendered after
+ * mount because the server doesn't know the viewer's time zone.
+ */
+function Ticks({ buckets, size, w }: { buckets: Bucket[]; size: number; w: number }) {
+  const [on, setOn] = useState(false);
+  useEffect(() => setOn(true), []);
+  const n = buckets.length;
+  const slot = w / n;
+  const minGap = 64;
+  let picks: Array<{ k: number; label: string }> = [];
+  if (on) {
+    if (size >= 86_400_000) {
+      const step = Math.max(1, Math.ceil(minGap / slot));
+      for (let k = n - 1; k >= 0; k -= Math.max(step, 7)) picks.push({ k, label: new Date(buckets[k].t).toLocaleDateString("en-GB", { day: "numeric", month: "short" }) });
+    } else if (size === 3_600_000) {
+      const every = [3, 6, 12].find((h) => h * slot >= minGap) ?? 12;
+      buckets.forEach((b, k) => { const d = new Date(b.t); if (d.getHours() % every === 0) picks.push({ k, label: `${pad(d.getHours())}:00` }); });
+    } else {
+      let prev = "";
+      buckets.forEach((b, k) => {
+        const day = new Date(b.t).toDateString();
+        if (day !== prev) picks.push({ k, label: new Date(b.t).toLocaleDateString("en-GB", { weekday: "short" }) });
+        prev = day;
+      });
+      if (picks.length > 1 && (picks[1].k - picks[0].k) * slot < minGap) picks = picks.filter((_, j) => j % 2 === (picks.length - 1) % 2);
+    }
+    // Leave room for "now" on the right and don't run off the left edge.
+    picks = picks.filter((p) => (p.k + 0.5) * slot < w - 44 && (p.k + 0.5) * slot > 14);
+  }
+  return (
+    <div className="chart-ticks" aria-hidden="true">
+      {picks.map((p) => <span key={p.k} style={{ left: `${((p.k + 0.5) / n) * 100}%` }}>{p.label}</span>)}
+      <span className="now">now</span>
+    </div>
+  );
+}
+
 function Tooltip({ i, n, children }: { i: number | null; n: number; children: ReactNode }) {
   if (i === null) return null;
   const x = ((i + 0.5) / n) * 100;
@@ -156,7 +200,8 @@ export function RunsChart({ buckets, size, label, startLabel }: { buckets: Bucke
         </Tooltip>
         {!any && <p className="chart-empty">No runs in this period yet.</p>}
       </div>
-      <div className="chart-x" aria-hidden="true"><span>{startLabel}</span><span>now</span></div>
+      <Ticks buckets={buckets} size={size} w={w} />
+      <figcaption className="chart-cap">Each bar is one {slotWord(size)}, {startLabel} to now</figcaption>
       <BucketTable caption={label} buckets={buckets} size={size} />
     </figure>
   );
@@ -210,7 +255,8 @@ export function DurationChart({ buckets, size, label, startLabel }: { buckets: B
           {hb && <><b>{hb.ms === null ? "No runs" : `${formatMs(hb.ms)} median`}</b><span>{slotLabel(hb.t, size)}{hb.ms !== null ? ` · ${hb.pass + hb.fail + hb.flaky} runs` : ""}</span></>}
         </Tooltip>
       </div>
-      <div className="chart-x" aria-hidden="true"><span>{startLabel}</span><span>now</span></div>
+      <Ticks buckets={buckets} size={size} w={w} />
+      <figcaption className="chart-cap">Median of the runs in each {slotWord(size)}; gaps mean nothing ran</figcaption>
       <BucketTable caption={label} buckets={buckets} size={size} duration />
     </figure>
   );

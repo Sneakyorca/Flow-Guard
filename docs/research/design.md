@@ -166,8 +166,11 @@ Help, Terms and Privacy share one reading layout with a sticky contents column. 
 - **Keyboard**: FAQ, step thumbnails, the screenshot dialog (Esc closes it), diagnostics tabs (arrow keys) and the builder's reorder buttons all work without a mouse.
 - **No horizontal scrolling** at 320, 375, 414, 768, 1024 and 1440 px on any route, in sample mode and live mode (`shoot.mjs --overflow`). On phones, the flow page's run table drops the time and replay columns and puts the replay link under the result.
 
-## Not done in this round
+## Finished afterwards
 
-- The loading and crash pages are styled but not in the screenshots: they only show while a page is loading or has crashed.
-- No light/dark toggle; the theme follows the system setting, as before.
-- Charts kept their round-2 design apart from the new colours; the flow page's chart labels weren't rethought.
+- **Wordmark as outlines.** `tools/outline-wordmark.mjs` is a small WOFF/TrueType reader (Node's zlib, no new dependency) that turns "Oluso" in Plex Sans SemiBold into SVG paths; `tools/gen-brand-outlines.mjs` writes them to `apps/web/lib/brand-outlines.ts`. The in-app wordmark, the share cards and the logo files in `apps/web/public/brand/` (`oluso-logo.svg`, `oluso-logo-on-dark.svg`, `oluso-mark.svg`) all use them, so the name looks identical before the web font loads.
+- **₦.** Plex has no naira sign, so the price on the landing page is Plex's own N with two bars, drawn from the same outlines, next to Plex's 0.
+- **Light/dark switch.** Match system, light or dark, in the sidebar, the public footer and Settings → Appearance. Stored in the browser only; a tiny script in `<head>` applies it before the first paint so there's no flash. The tokens are declared once for the system setting and once for `data-theme="dark"`.
+- **Charts.** Real time labels under each chart in the viewer's time zone (every 3/6/12 hours for 24h, weekdays for 7d, weekly dates for 30d, thinned to fit the width) with small tick marks, and a caption saying what one bar covers ("Each bar is one hour, 24 hours ago to now").
+- **Loading and crash pages** are now in the screenshots (`loading-app`, `error-app`, `loading-public`, `error-public`): the mock has special ids that make a page wait or receive malformed data. The workspace skeleton is shaped like the real page (one chart panel and a table) instead of four tiles.
+- **Screenshots on public links.** The worker now paints over password, card number, CVV/CVC, PIN, OTP, BVN and SSN fields in every step screenshot and the failure screenshot (`SECRET_FIELDS` in `apps/worker/src/executor.ts`). The video still records the page as it is, so the advice stands: test accounts and test cards only.

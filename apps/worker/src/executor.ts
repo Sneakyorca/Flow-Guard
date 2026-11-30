@@ -19,6 +19,21 @@ import { explainFailure } from "./explain.js";
 import { isNoiseConsole, isNoiseRequestFailure } from "./noise.js";
 import type { Resolver } from "./resolvers/index.js";
 
+/**
+ * Fields whose contents must not appear in screenshots. Step screenshots can be opened by
+ * anyone with a public replay link, and text masking (redactDeep) can't reach pixels, so
+ * these are painted over in ink. The video can't be masked this way; it records the page as is.
+ */
+export const SECRET_FIELDS = [
+  "input[type=password]",
+  'input[autocomplete^="cc-"]',
+  'input[autocomplete="one-time-code"]',
+  'input[name*="card" i]', 'input[id*="card" i]',
+  'input[name*="cvv" i]', 'input[id*="cvv" i]', 'input[name*="cvc" i]', 'input[id*="cvc" i]',
+  'input[name*="pin" i]:not([name*="ping" i])', 'input[name*="otp" i]', 'input[name*="ssn" i]', 'input[name*="bvn" i]',
+].join(", ");
+const maskSecrets = (page: Page) => ({ mask: [page.locator(SECRET_FIELDS)], maskColor: "#17160f" });
+
 export interface RunOptions {
   runId: string;
   startUrl: string;
@@ -124,14 +139,14 @@ export async function runFlow(opts: RunOptions): Promise<RunDiagnostics> {
       }
       // Timeline: a small JPEG of the page right after each step (passed or failed).
       const shot = path.join("steps", `step-${String(i + 1).padStart(2, "0")}.jpg`);
-      const ok = await page.screenshot({ path: path.join(outDir, shot), type: "jpeg", quality: 55 }).then(() => true, () => false);
+      const ok = await page.screenshot({ path: path.join(outDir, shot), type: "jpeg", quality: 55, ...maskSecrets(page) }).then(() => true, () => false);
       if (ok) results[results.length - 1].screenshot = shot.split(path.sep).join("/");
     }
 
     finalUrl = page.url();
     if (failedIndex !== null) {
       screenshot = path.join(outDir, "failure.png");
-      await page.screenshot({ path: screenshot, fullPage: false }).catch(() => { screenshot = null; });
+      await page.screenshot({ path: screenshot, fullPage: false, ...maskSecrets(page) }).catch(() => { screenshot = null; });
     }
     const video = page.video();
     await context.close();

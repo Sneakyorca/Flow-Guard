@@ -1,6 +1,7 @@
 "use client";
 import Link from "next/link";
 import { useEffect } from "react";
+import { BrokenRoute } from "@/components/state-page";
 
 // A workspace page crashed: keep the sidebar, explain, offer a retry.
 // Common cause in practice: Supabase briefly unreachable while loading flows and runs.
@@ -8,6 +9,7 @@ export default function AppError({ error, reset }: { error: Error & { digest?: s
   useEffect(() => { console.error(error); }, [error]);
   return (
     <section className="panel state-panel" role="alert">
+      <BrokenRoute />
       <h1>Couldn’t load this page</h1>
       <p>Usually the database didn’t answer in time. Your flows are safe and keep running every hour.</p>
       <p className="state-actions">

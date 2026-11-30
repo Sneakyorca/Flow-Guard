@@ -6,6 +6,7 @@ import { ReplayPlayer } from "@/components/replay-player";
 import { StepTimeline } from "@/components/step-timeline";
 import { Icon } from "@/components/ui";
 import { DEMO_REPLAY_ID, demoReplay } from "@/lib/demo-data";
+import { NAIRA_ZERO } from "@/lib/brand-outlines";
 import { supabaseConfigured } from "@/lib/supabase/env";
 import { isSignedIn } from "@/lib/supabase/server";
 
@@ -49,7 +50,7 @@ const FAQ: Array<[string, React.ReactNode]> = [
   ["Do I need to write code?", <>No. You write steps the way you’d explain them to a new teammate: <code>Click “Add to cart”</code>, <code>Type … into the email field</code>. Each run, Oluso looks at the page and works out which button or field you mean.</>],
   ["What if I change my site?", <>If a button is renamed or moved, Oluso looks for the closest match. If it can’t find one, the run fails and tells you which step to update, with a screenshot of what it saw.</>],
   ["Will it send false alarms?", <>A failed run is re-run once before anyone is alerted. If the second try passes, the run is marked flaky and nobody is woken up.</>],
-  ["Who can see my replays?", <>Only people you send the link to; links are long and unguessable. On shared links, passwords, PINs, card numbers and tokens are masked. You can make links private in Alerts. Use a test account, not a real one: step text is also sent to the AI that finds the right button.</>],
+  ["Who can see my replays?", <>Only people you send the link to; links are long and unguessable. On shared links, passwords, PINs, card numbers and tokens are masked in the text, and password and card fields are blacked out in step screenshots (not in the video). You can make links private in Alerts. Use a test account, not a real one: step text is also sent to the AI that finds the right button.</>],
   ["Where do the checks run from?", <>From GitHub Actions cloud machines, not from Nigeria. If your site or payment provider blocks visitors from abroad, allow it or pick a page that doesn’t.</>],
   ["What does the free scan do?", <>It opens up to 15 of your public pages once, on a phone-sized screen, and reports broken links, sideways scrolling and JavaScript errors. It doesn’t log in or fill in forms; monitored flows do that.</>],
 ];
@@ -191,7 +192,11 @@ export default async function LandingPage() {
           <div className="price">
             <div className="price-main">
               <span className="price-plan">Beta</span>
-              <span className="price-amount">₦0<small> / month</small></span>
+              <span className="price-amount">
+                {/* IBM Plex has no naira sign; this is Plex's N with two bars, so it matches the 0. */}
+                <svg className="naira" role="img" aria-label="₦0" height={31} width={Math.round((NAIRA_ZERO.width / NAIRA_ZERO.height) * 31)} viewBox={`0 0 ${NAIRA_ZERO.width} ${NAIRA_ZERO.height}`}><path d={NAIRA_ZERO.d} fill="currentColor" /></svg>
+                <small> / month</small>
+              </span>
               <p>No card, so nothing can be charged. When paid plans arrive, you’ll hear about them first, and they’ll be priced for a Lagos shop, not a San Francisco startup.</p>
               <Link className="btn accent lg" href={startHref}>{startLabel}</Link>
             </div>

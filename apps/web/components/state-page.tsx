@@ -28,7 +28,7 @@ export function StatePage({ kicker, title, children, actions, code, broken = tru
 }
 
 /** The mark's route, drawn large, with the last leg dashed and the checked point missing. */
-function BrokenRoute() {
+export function BrokenRoute() {
   return (
     <svg className="broken-route" width="120" height="64" viewBox="0 0 120 64" aria-hidden="true" focusable="false">
       <path d="M10 54c6-24 15-42 29-42 13 0 17 21 31 25" fill="none" stroke="var(--ink-2)" strokeWidth="3" strokeLinecap="round" />

@@ -1,4 +1,5 @@
 import { MARK } from "@/lib/brand";
+import { WORDMARK } from "@/lib/brand-outlines";
 
 /** The "checked path" mark (docs/research/brand.md), drawn with theme tokens so it follows dark mode. */
 export function BrandMark({ size = 22 }: { size?: number }) {
@@ -13,12 +14,21 @@ export function BrandMark({ size = 22 }: { size?: number }) {
   );
 }
 
-/** Mark + "Oluso" in Plex Sans semibold with tight tracking. `beta` adds the small beta label. */
+/**
+ * Mark + "Oluso". The letters are outlines of IBM Plex Sans SemiBold (lib/brand-outlines.ts),
+ * so the wordmark is identical everywhere, before the web font loads and in share cards.
+ * `beta` adds the small beta label.
+ */
 export function Wordmark({ beta = true, size = "md" }: { beta?: boolean; size?: "md" | "lg" }) {
+  const mark = size === "lg" ? 28 : 22;
+  const h = Math.round(mark * 0.62 * 10) / 10;
   return (
     <span className={`wordmark ${size}`}>
-      <BrandMark size={size === "lg" ? 28 : 22} />
-      <span className="wordmark-name">Oluso</span>
+      <BrandMark size={mark} />
+      <svg className="wordmark-name" height={h} width={Math.round((WORDMARK.width / WORDMARK.height) * h * 10) / 10} viewBox={`0 0 ${WORDMARK.width} ${WORDMARK.height}`} aria-hidden="true" focusable="false">
+        <path d={WORDMARK.d} fill="currentColor" />
+      </svg>
+      <span className="sr-only">Oluso</span>
       {beta && <small>beta</small>}
     </span>
   );

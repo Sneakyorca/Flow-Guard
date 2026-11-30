@@ -5,6 +5,7 @@ import { useEffect, useState, type ReactNode } from "react";
 import { demoUser, DEMO_REPLAY_ID } from "@/lib/demo-data";
 import { Icon } from "./ui";
 import { Wordmark } from "./brand-mark";
+import { ThemeSwitch } from "./theme";
 export { BrandMark, Wordmark } from "./brand-mark";
 import { ToastProvider } from "./toast";
 import { RunTrackerProvider } from "./run-tracker";
@@ -71,6 +72,7 @@ function Sidebar() {
           {flows.length} of 25 flows used
           <div className="bar"><i style={{ width: `${Math.min(100, (flows.length / 25) * 100)}%` }} /></div>
         </div>
+        <ThemeSwitch />
         <span style={{ display: "flex", gap: 12, flexWrap: "wrap" }}>
           <Link className="link" href="/help">Help</Link>
           <Link className="link" href="/terms">Terms</Link>
