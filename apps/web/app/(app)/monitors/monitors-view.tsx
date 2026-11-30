@@ -2,6 +2,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useMemo, useState } from "react";
+import { FLOW_TEMPLATES } from "@flowguard/shared";
 import { demoActivity, demoCharts, demoDays, DEMO_REPLAY_ID, type Status } from "@/lib/demo-data";
 import { formatMs, formatRate, RANGES, totals, type RangeKey } from "@/lib/runs-data";
 import { Button, Icon, StatusLabel, StepIcon } from "@/components/ui";
@@ -42,24 +43,7 @@ export function MonitorsView() {
     }, 1400);
   };
 
-  if (live && flows.length === 0) {
-    return (
-      <>
-        <div className="page-head">
-          <div>
-            <h1>Monitors</h1>
-            <p>Nothing is being watched yet.</p>
-          </div>
-        </div>
-        <section className="panel empty-start">
-          <h2>Start with the journey that costs you most when it breaks</h2>
-          <p>For a shop that’s usually checkout. For an app, signup. Write it the way you’d explain it to a new teammate, one action per step. Oluso opens the page every hour and works out which button or field you mean.</p>
-          <Link className="btn primary" href="/flows/new"><Icon name="plus" /> Add your first flow</Link>
-          <p className="muted" style={{ fontSize: 13, marginTop: 14 }}>Not sure what’s broken? <Link className="link" href="/">Run the free scan</Link> on your site first.</p>
-        </section>
-      </>
-    );
-  }
+  if (live && flows.length === 0) return <FirstRun />;
 
   const count = (s: string) => (s === "all" ? flows.length : flows.filter((f) => f.status === s).length);
   const failed = count("failed");
@@ -234,6 +218,50 @@ export function MonitorsView() {
           </ul>
         </section>
       </div>
+    </>
+  );
+}
+
+/** Signed in, no flows yet: three steps to a working monitor, with templates to start from. */
+function FirstRun() {
+  return (
+    <>
+      <div className="page-head">
+        <div>
+          <h1>Welcome to Oluso</h1>
+          <p>Nothing is being watched yet. Three steps, about five minutes, and you’ll know within the hour if checkout or signup breaks.</p>
+        </div>
+      </div>
+      <ol className="onboard">
+        <li className="now">
+          <span className="onboard-n" aria-hidden="true">1</span>
+          <div>
+            <h2>Add the journey that costs you most when it breaks</h2>
+            <p>For a shop that’s usually checkout; for an app, signup. Pick a template and change the words to match your site, or start blank.</p>
+            <div className="onboard-tpl">
+              {FLOW_TEMPLATES.map((t) => (
+                <Link key={t.id} className="btn" href={`/flows/new?template=${t.id}`}>{t.label}</Link>
+              ))}
+              <Link className="btn primary" href="/flows/new"><Icon name="plus" /> Blank flow</Link>
+            </div>
+          </div>
+        </li>
+        <li>
+          <span className="onboard-n" aria-hidden="true">2</span>
+          <div>
+            <h2>Run it once and watch the replay</h2>
+            <p>Press <b>Save and run now</b>. In 2–3 minutes you’ll see every step with a screenshot. If a step isn’t understood, the replay says which one.</p>
+          </div>
+        </li>
+        <li>
+          <span className="onboard-n" aria-hidden="true">3</span>
+          <div>
+            <h2>Choose who hears about failures</h2>
+            <p>Email is on by default. Add a Slack channel in <Link className="link" href="/alerts">Alerts</Link> if your team lives there.</p>
+          </div>
+        </li>
+      </ol>
+      <p className="muted onboard-foot">Not sure what’s broken? <Link className="link" href="/">Run the free scan</Link> on your site first. Questions about phrasing are answered in <Link className="link" href="/help#steps">Help</Link>.</p>
     </>
   );
 }

@@ -12,6 +12,8 @@ const paths: Record<string, ReactNode> = {
   plus: <path d="M12 5v14M5 12h14" />,
   arrow: <path d="M5 12h14m-5-5 5 5-5 5" />,
   back: <path d="M19 12H5m5-5-5 5 5 5" />,
+  up: <path d="M12 19V5m-5 5 5-5 5 5" />,
+  down: <path d="M12 5v14m-5-5 5 5 5-5" />,
   check: <path d="m5 12.5 4.5 4.5L19 7" />,
   "check-circle": <><circle cx="12" cy="12" r="9" /><path d="m8 12.5 2.8 2.8L16.5 9" /></>,
   "x-circle": <><circle cx="12" cy="12" r="9" /><path d="m9 9 6 6m0-6-6 6" /></>,

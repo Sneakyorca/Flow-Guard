@@ -1,9 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import type { ReactNode } from "react";
-import { OperatorEmail } from "@/components/legal";
-import { PublicHeader } from "@/components/public-header";
-import { LandingFooter } from "@/components/scanner";
+import { DocPage, OperatorEmail } from "@/components/legal";
 
 export const metadata: Metadata = {
   title: "Help",
@@ -121,7 +119,7 @@ const SECTIONS: Array<{ id: string; title: string; body: ReactNode }> = [
     id: "beta",
     title: "During the free beta",
     body: (
-      <p>Oluso is free while in beta, with up to 25 flows per workspace and no card needed. It’s an extra pair of eyes, not a guarantee: keep testing your site yourself too.</p>
+      <p>Oluso is free while in beta, with up to 25 flows per workspace (25 steps each) and no card needed. It’s an extra pair of eyes, not a guarantee: keep testing your site yourself too.</p>
     ),
   },
   {
@@ -132,24 +130,5 @@ const SECTIONS: Array<{ id: string; title: string; body: ReactNode }> = [
 ];
 
 export default function HelpPage() {
-  return (
-    <>
-      <PublicHeader />
-      <main className="legal">
-        <h1>Help</h1>
-        <div className="legal-intro"><p>Everything you need to set up Oluso and understand what it tells you. Five minutes to read.</p></div>
-        <nav className="legal-toc" aria-label="Contents">
-          <b>Contents</b>
-          <ol>{SECTIONS.map((s) => <li key={s.id}><a className="link" href={`#${s.id}`}>{s.title}</a></li>)}</ol>
-        </nav>
-        {SECTIONS.map((s) => (
-          <section key={s.id} id={s.id} aria-labelledby={`${s.id}-h`}>
-            <h2 id={`${s.id}-h`}>{s.title}</h2>
-            {s.body}
-          </section>
-        ))}
-      </main>
-      <LandingFooter />
-    </>
-  );
+  return <DocPage title="Help" intro={<p>Everything you need to set up Oluso and understand what it tells you. Five minutes to read.</p>} sections={SECTIONS} numbered={false} />;
 }

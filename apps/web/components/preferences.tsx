@@ -66,25 +66,38 @@ function AlertsView({ settings }: { settings: AlertSettings | null }) {
           <span>The email and replay-link switches need database migration <span className="mono">0004</span>. Run it in the Supabase SQL editor (see <span className="mono">docs/OWNER-TODO.md</span>). The Slack webhook already saves.</span>
         </div>
       )}
-      <section className="panel">
+      <section className="panel" aria-labelledby="where-h">
+        <div className="panel-head"><h2 id="where-h">Where alerts go</h2><span className="meta">one message per confirmed failure</span></div>
+        <label className="setting">
+          <span><b>Email me</b><span>One email to your account’s address per confirmed failure. Sent only when email sending is set up on the server (a free Brevo key); until then this switch is saved but nothing is sent.</span></span>
+          <input className="switch" type="checkbox" role="switch" checked={alertEmail} onChange={(e) => setAlertEmail(e.target.checked)} disabled={locked} aria-label="Email me" />
+        </label>
         <div className="form-sec">
-          <label className="field">Slack incoming webhook
-            <span className="hint">In Slack: Apps → Incoming Webhooks → Add to a channel, then paste the URL here. Leave empty to turn Slack alerts off.</span>
+          <label className="field">Slack channel <span className="muted" style={{ fontWeight: 400 }}>(optional)</span>
+            <span className="hint">In Slack: Apps → Incoming Webhooks → Add to a channel, then paste the address here. Leave it empty to turn Slack alerts off.</span>
             <input type="url" className="mono" value={webhook} onChange={(e) => setWebhook(e.target.value)} placeholder="https://hooks.slack.com/services/T000/B000/XXXX" aria-invalid={badUrl} aria-describedby={badUrl ? "wh-err" : undefined} />
           </label>
           {badUrl && <p id="wh-err" className="auth-error" style={{ marginTop: -8 }}><Icon name="x-circle" size={14} /> Slack webhooks start with https://hooks.slack.com/services/</p>}
         </div>
-        <label className="setting">
-          <span><b>Email me</b><span>One email to the account’s address per confirmed failure. Sent only when email sending is set up on the server (free Brevo key); until then this switch is saved but nothing is sent.</span></span>
-          <input className="switch" type="checkbox" role="switch" checked={alertEmail} onChange={(e) => setAlertEmail(e.target.checked)} disabled={locked} aria-label="Email me" />
-        </label>
-        <label className="setting">
-          <span><b>Public replay links</b><span>On: anyone with a run’s link can watch it, so whoever fixes it doesn’t need an account. Off: links only open for you when you’re logged in.</span></span>
+        <div className="alert-preview" aria-label="Example alert">
+          <span className="muted">What an alert says</span>
+          <div>
+            <b><Icon name="x-circle" size={14} className="t-bad" /> Guest checkout failed at step 5 on shopkemi.com</b>
+            <p>A JavaScript error stopped “Pay now” from working. Confirmed on a second try at 14:04.</p>
+            <span className="link">Watch the replay</span>
+          </div>
+        </div>
+      </section>
+
+      <section className="panel" style={{ marginTop: 16 }} aria-labelledby="share-h">
+        <div className="panel-head"><h2 id="share-h">Sharing</h2></div>
+        <label className="setting" style={{ borderBottom: 0 }}>
+          <span><b>Public replay links</b><span>On: anyone with a run’s link can watch it, so whoever fixes it doesn’t need an account. Passwords, card numbers and tokens are masked on those pages. Off: links only open for you when you’re logged in.</span></span>
           <input className="switch" type="checkbox" role="switch" checked={publicReplays} onChange={(e) => setPublicReplays(e.target.checked)} disabled={locked} aria-label="Public replay links" />
         </label>
         <div className="actions">
           {!canSave && <span className="muted" style={{ marginRight: "auto", fontSize: 12.5 }}>Sample workspace: nothing is saved or sent.</span>}
-          <Button onClick={test} disabled={testing}><Icon name="bell" size={14} /> {testing ? "Sending…" : "Send test message"}</Button>
+          <Button onClick={test} disabled={testing}><Icon name="bell" size={14} /> {testing ? "Sending…" : "Send test to Slack"}</Button>
           <Button variant="primary" onClick={save} disabled={saving}><Icon name="check" size={14} /> {saving ? "Saving…" : "Save"}</Button>
         </div>
       </section>
@@ -126,11 +139,21 @@ function SettingsView() {
             <input value={workspace} onChange={(e) => setWorkspace(e.target.value)} />
           </label>
         </div>
-        <div className="setting" style={{ borderTop: "1px solid var(--line)", borderBottom: 0 }}>
-          <span>
-            <b>{live ? "Free beta" : "Starter plan (sample)"}</b>
-            <span className="num">{flows.length} flow{flows.length === 1 ? "" : "s"} · hourly runs · recordings kept 7 days (30 for failures). Billing isn’t switched on yet.</span>
-          </span>
+      </section>
+
+      <section className="panel" style={{ marginTop: 16 }} aria-labelledby="plan-h">
+        <div className="panel-head"><h2 id="plan-h">Plan</h2><span className="meta">{live ? "Free beta" : "Sample workspace"}</span></div>
+        <div className="form-sec plan">
+          <div className="plan-use">
+            <span className="num"><b>{flows.length}</b> of 25 flows</span>
+            <div className="bar" aria-hidden="true"><i style={{ width: `${Math.min(100, (flows.length / 25) * 100)}%` }} /></div>
+          </div>
+          <ul>
+            <li>Up to 25 steps per flow</li>
+            <li>Runs every hour, every 6 hours or daily</li>
+            <li>Recordings kept 7 days (30 for failures)</li>
+            <li>Free while in beta. Billing isn’t switched on, and there’s no card on file.</li>
+          </ul>
         </div>
       </section>
 

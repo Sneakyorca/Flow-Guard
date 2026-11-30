@@ -88,10 +88,10 @@ export const demoActivity: Array<{ status: Status; title: string; desc: string; 
 ];
 
 export const demoBuilderSteps = [
-  'Navigate to "/pricing"',
-  'Click "Start Free Trial" button',
-  "Fill email field with test inbox and submit form",
-  'Assert dashboard loads and "Welcome" heading is visible',
+  "Go to /pricing",
+  "Click “Start free trial”",
+  "Type {{random_email}} into the email field and press Enter",
+  "Check that “Welcome” is visible",
 ];
 
 /** Shape the replay page renders; filled from get_public_run() or from this demo. */

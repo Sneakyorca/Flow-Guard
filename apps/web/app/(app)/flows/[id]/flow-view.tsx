@@ -99,10 +99,10 @@ function FlowDetailView({ d }: { d: FlowDetail }) {
           <Link className="back" href="/monitors"><Icon name="back" size={14} /> Monitors</Link>
           <h1>{d.name}</h1>
           <div className="facts">
-            <span className="mono">{d.domain}</span>
-            <span>{d.viewport === "mobile" ? "Phone, 390 × 844" : "Desktop, 1440 × 900"}</span>
-            <span>{paused ? <b className="t-warn">Paused</b> : d.scheduleLabel}</span>
-            <span>{d.steps.length} step{d.steps.length === 1 ? "" : "s"}</span>
+            <span><Icon name="globe" size={14} /><span className="mono">{d.domain}</span></span>
+            <span><Icon name={d.viewport === "mobile" ? "mobile" : "monitor"} size={14} />{d.viewport === "mobile" ? "Phone, 390 × 844" : "Desktop, 1440 × 900"}</span>
+            <span><Icon name="clock" size={14} />{paused ? <b className="t-warn">Paused</b> : d.scheduleLabel}</span>
+            <span><Icon name="file" size={14} />{d.steps.length} step{d.steps.length === 1 ? "" : "s"}</span>
           </div>
         </div>
         <div className="flow-head-actions">
@@ -167,26 +167,38 @@ function FlowDetailView({ d }: { d: FlowDetail }) {
         <section className="panel" aria-labelledby="runs-h">
           <div className="panel-head"><h2 id="runs-h">Runs</h2><span className="meta num">{d.runCount > d.runs.length ? `newest ${d.runs.length} of ${d.runCount}` : `${d.runs.length} in 30 days`}</span></div>
           {d.runs.length === 0 ? (
-            <p className="muted" style={{ padding: 16, fontSize: 13 }}>{paused ? "Paused, so nothing runs on a schedule. Run now still works." : "No runs yet. Press Run now, or wait for the next hourly check."}</p>
+            <div className="empty-inline">
+              <Icon name="clock" size={18} />
+              <div>
+                <b>{paused ? "Paused, so nothing runs on a schedule" : "No runs yet"}</b>
+                <p>{paused ? "Run now still works while a flow is paused." : "The first scheduled run is a few minutes past the next hour. Or run it now and watch the result arrive here in 2–3 minutes."}</p>
+                <Button size="sm" variant="primary" onClick={run} disabled={running}><Icon name="play" size={13} /> {running ? "Running…" : "Run now"}</Button>
+              </div>
+            </div>
           ) : (
-            <div style={{ overflowX: "auto" }}>
+            <div className="table-scroll">
               <table className="runs-table">
-                <thead><tr><th scope="col">When</th><th scope="col">Result</th><th scope="col" style={{ textAlign: "right" }}>Time</th></tr></thead>
+                <thead><tr><th scope="col">When</th><th scope="col">Result</th><th scope="col" className="r">Time</th><th scope="col"><span className="sr-only">Replay</span></th></tr></thead>
                 <tbody>
-                  {(allRuns ? d.runs : d.runs.slice(0, 12)).map((r) => (
-                    <tr key={r.id}>
-                      <td className="num" style={{ whiteSpace: "nowrap" }} suppressHydrationWarning>{when(r.startedAt)}</td>
-                      <td>
-                        <span style={{ display: "inline-flex", gap: 6, alignItems: "flex-start" }}>
-                          <StepIcon status={r.status === "FAILED" ? "failed" : r.flaky ? "warning" : "passed"} />
-                          {r.token
-                            ? <Link className="link" href={`/replay/${r.token}`}>{r.summary}</Link>
-                            : <span>{r.summary}</span>}
-                        </span>
-                      </td>
-                      <td className="num muted" style={{ textAlign: "right" }}>{formatMs(r.durationMs)}</td>
-                    </tr>
-                  ))}
+                  {(allRuns ? d.runs : d.runs.slice(0, 12)).map((r) => {
+                    const failed = r.status === "FAILED";
+                    return (
+                      <tr key={r.id} className={failed ? "is-failed" : ""}>
+                        <td className="num nowrap" suppressHydrationWarning>{when(r.startedAt)}</td>
+                        <td>
+                          <span className="run-result">
+                            <StepIcon status={failed ? "failed" : r.flaky ? "warning" : "passed"} />
+                            <span>
+                              <b className={failed ? "t-bad" : r.flaky ? "t-warn" : ""}>{failed ? (r.failedStep !== null ? `Failed at step ${r.failedStep + 1}` : "Failed") : r.flaky ? "Passed on retry" : "Passed"}</b>
+                              {failed && <span className="run-why">{r.summary}</span>}
+                            </span>
+                          </span>
+                        </td>
+                        <td className="num muted r">{formatMs(r.durationMs)}</td>
+                        <td className="r">{r.token && <Link className="link nowrap" href={`/replay/${r.token}`}>{failed ? "Watch replay" : "Replay"}</Link>}</td>
+                      </tr>
+                    );
+                  })}
                 </tbody>
               </table>
               {!allRuns && d.runs.length > 12 && (

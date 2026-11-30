@@ -137,12 +137,12 @@ export function ScanResult({ scan, reused = false }: { scan: PublicScan; reused?
 
   if (scan.status === "error" || !scan.report) {
     return (
-      <section className="why" aria-label="Scan failed" role="alert">
-        <Icon name="x-circle" size={20} />
-        <div>
-          <h2>We couldn’t scan {scan.host}</h2>
+      <section className="story single" aria-labelledby="scan-err-h" role="alert" style={{ marginTop: 8 }}>
+        <div className="story-what">
+          <span className="story-label"><Icon name="x-circle" size={15} /> Scan didn’t finish</span>
+          <h2 id="scan-err-h">We couldn’t scan {scan.host}</h2>
           <p>{scan.error || "The site didn’t load in our browser, or the scanner hit a problem."}</p>
-          <p className="fix">Check the address opens in your own browser, then <Link className="link" href="/">try the scan again</Link>.</p>
+          <p>Check the address opens in your own browser, then <Link className="link" href="/">try the scan again</Link>.</p>
         </div>
       </section>
     );
@@ -178,19 +178,28 @@ export function ScanResult({ scan, reused = false }: { scan: PublicScan; reused?
           <span>This site was scanned in the last 10 minutes, so here’s that report instead of running the same scan twice.</span>
         </div>
       )}
-      <div className="page-head" style={{ marginTop: 8 }}>
+      <div className="scan-head">
         <div>
+          <p className="kicker">Free scan report</p>
           <h1>{scan.host}</h1>
-          <p className="num">{r.pages_scanned.length} pages and {r.links_checked} links in {Math.round(r.duration_ms / 1000)} seconds · <span suppressHydrationWarning>{new Date(r.started_at).toLocaleString("en-GB", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })}</span></p>
+          <p className="num muted">{r.pages_scanned.length} pages and {r.links_checked} links in {Math.round(r.duration_ms / 1000)} seconds · <span suppressHydrationWarning>{new Date(r.started_at).toLocaleString("en-GB", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })}</span></p>
         </div>
-        <div className="report-score"><strong>{r.score}</strong><span className="muted">/ 100</span></div>
+        <div className={`score-card ${r.score >= 90 ? "good" : r.score >= 60 ? "fair" : "poor"}`}>
+          <span className="report-score"><strong className="num">{r.score}</strong><span className="muted">/ 100</span></span>
+          <b>{r.score >= 90 ? "Looks healthy" : r.score >= 60 ? "A few things to fix" : "Needs attention"}</b>
+        </div>
       </div>
+      <p className="scan-summary">
+        {rows.every((x) => x.ok)
+          ? "Nothing broken on the pages we opened. The scan can’t log in or check out, though; that’s what a monitored flow does."
+          : `Found: ${rows.filter((x) => !x.ok).map((x) => x.text.split(".")[0].toLowerCase()).join("; ")}.`}
+      </p>
       <section className="panel report" aria-label="Results">
         <table>
           <tbody>
             {rows.map((row) => (
-              <tr key={row.label}>
-                <td><span style={{ display: "inline-flex", gap: 6, alignItems: "center" }}><StepIcon status={row.ok ? "passed" : "failed"} />{row.label}</span></td>
+              <tr key={row.label} className={row.ok ? "" : "is-bad"}>
+                <th scope="row"><span className="report-label"><StepIcon status={row.ok ? "passed" : "failed"} />{row.label}</span></th>
                 <td>
                   {row.text}
                   {row.items.length > 0 && <ul className="scan-items">{row.items.map((i) => <li key={i} className="mono">{i}</li>)}</ul>}
@@ -202,8 +211,8 @@ export function ScanResult({ scan, reused = false }: { scan: PublicScan; reused?
       </section>
       {scan.videoUrl && (
         <section className="panel player" style={{ marginTop: 16 }} aria-label="Homepage recording">
-          <div className="player-bar"><span>Your homepage on a phone</span><span>390 × 844</span></div>
-          <video className="video" src={scan.videoUrl} controls playsInline preload="metadata" />
+          <div className="player-bar"><span>Your homepage on a phone</span><span className="mono">390 × 844</span></div>
+          <div className="player-stage"><video className="video" src={scan.videoUrl} controls playsInline preload="metadata" aria-label={`Recording of ${scan.host} on a phone`} /></div>
         </section>
       )}
       <section className="cta-band">
