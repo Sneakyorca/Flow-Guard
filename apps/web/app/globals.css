@@ -660,8 +660,9 @@ table.flows tr.is-failed { background: color-mix(in srgb, var(--bad-bg) 60%, tra
 .price-main { padding: 26px 26px 24px; display: flex; flex-direction: column; align-items: flex-start; gap: 6px; border-right: 1px solid var(--line); }
 .price-plan { font-size: 13px; font-weight: 600; color: var(--muted); }
 .price-amount { font-size: 44px; font-weight: 650; letter-spacing: -0.03em; line-height: 1.1; font-variant-numeric: tabular-nums; }
-.price-amount { display: inline-flex; align-items: baseline; gap: 6px; }
-.price-amount .naira { display: block; align-self: center; margin: 6px 0; }
+.price-amount { display: inline-flex; align-items: flex-end; gap: 6px; margin: 4px 0; }
+.price-amount .naira { display: block; }
+.price-amount small { line-height: 1; padding-bottom: 1px; }
 .price-amount small { font-size: 15px; font-weight: 450; letter-spacing: 0; color: var(--muted); }
 .price-main p { font-size: 14px; line-height: 1.55; color: var(--ink-2); margin-bottom: 14px; }
 .price-main .btn { margin-top: auto; }

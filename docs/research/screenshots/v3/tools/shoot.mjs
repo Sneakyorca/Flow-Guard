@@ -56,6 +56,9 @@ const ROUTES = mode === "demo"
       ["error-public", `/replay/${"c".repeat(36)}`, ""],
     ];
 
+// ONLY=landing,live-landing limits a run to those routes.
+if (process.env.ONLY) { const only = process.env.ONLY.split(","); ROUTES.splice(0, ROUTES.length, ...ROUTES.filter(([n]) => only.includes(n))); }
+
 function sessionCookie(token) {
   const session = {
     access_token: token, token_type: "bearer", expires_in: 36000, expires_at: Math.floor(Date.now() / 1000) + 36000, refresh_token: "r",
