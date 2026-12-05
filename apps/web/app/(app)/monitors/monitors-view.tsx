@@ -153,7 +153,8 @@ export function MonitorsView() {
                 <tr key={f.id} className={f.status === "failed" ? "is-failed" : ""}>
                   <td>
                     <Link className="flow-name" href={`/flows/${f.id}`}>{f.name}</Link>
-                    <div className="flow-sub"><span className="mobile-only"><StatusLabel status={f.status} text={f.statusText} /> · </span><span className="mono">{f.domain}</span> · {f.schedule.toLowerCase()}</div>
+                    {/* On phones the status gets its own line; site and schedule stay together below it. */}
+                    <div className="flow-sub"><span className="mobile-only flow-sub-status"><StatusLabel status={f.status} text={f.statusText} /></span><span className="mono">{f.domain}</span> · <span className="nowrap">{f.schedule.toLowerCase()}</span></div>
                   </td>
                   <td className="col-uptime">
                     <div className="uptime-pct"><span className="num">{ran ? formatRate(ok / ran) : "–"}</span><span className="num">{ran ? `${ran} runs` : ""}</span></div>

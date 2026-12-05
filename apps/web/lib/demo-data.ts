@@ -49,9 +49,9 @@ const passingNames = [
 ];
 
 export const demoFlows: DemoFlow[] = [
-  { id: "f-checkout", name: "Guest Checkout & Paystack Modal", domain: "shopkemi.com", status: "failed", time: "14m ago", detail: "Step 5 · “Pay now” did nothing", duration: 11, schedule: "Every 1 hour" },
-  { id: "f-signup", name: "New User Signup + Onboarding", domain: "app.ledgerly.co", status: "passing", time: "8m ago", detail: "All 5 steps completed successfully", duration: 3.8, schedule: "Every 1 hour" },
-  { id: "f-demo", name: "Pricing Page → Book Demo Form", domain: "ledgerly.co", status: "warning", time: "22m ago", detail: "Slow API response · 4,900ms", duration: 4.9, schedule: "Every 1 hour" },
+  { id: "f-checkout", name: "Guest Checkout & Paystack Modal", domain: "shopkemi.com", status: "failed", time: "14m ago", detail: "Step 5 · “Pay now” did nothing", duration: 11, schedule: "Hourly" },
+  { id: "f-signup", name: "New User Signup + Onboarding", domain: "app.ledgerly.co", status: "passing", time: "8m ago", detail: "All 5 steps completed successfully", duration: 3.8, schedule: "Hourly" },
+  { id: "f-demo", name: "Pricing Page → Book Demo Form", domain: "ledgerly.co", status: "warning", time: "22m ago", detail: "Slow API response · 4,900ms", duration: 4.9, schedule: "Hourly" },
   ...passingNames.map((name, i) => ({
     id: `f-${i}`,
     name,
@@ -60,7 +60,7 @@ export const demoFlows: DemoFlow[] = [
     time: `${i + 2}m ago`,
     detail: "All steps completed successfully",
     duration: 3.1 + i / 10,
-    schedule: "Every 1 hour",
+    schedule: "Hourly",
   })),
 ];
 

@@ -59,7 +59,7 @@ function FlowDetailView({ d }: { d: FlowDetail }) {
   async function togglePause() {
     const next = paused ? "active" : "paused";
     if (!isLive) {
-      updateFlow(d.id, { schedule: next === "paused" ? "Paused" : "Every 1 hour" });
+      updateFlow(d.id, { schedule: next === "paused" ? "Paused" : "Hourly" });
       return notify(next === "paused" ? "Paused in this sample workspace." : "Resumed in this sample workspace.");
     }
     setBusy("pause");

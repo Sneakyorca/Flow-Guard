@@ -32,7 +32,7 @@ export interface FlowRunRow {
 }
 
 export const SCHEDULES: Array<[label: string, cron: string]> = [
-  ["Every 1 hour", "0 * * * *"],
+  ["Hourly", "0 * * * *"],
   ["Every 6 hours", "0 */6 * * *"],
   ["Daily", "0 6 * * *"],
 ];

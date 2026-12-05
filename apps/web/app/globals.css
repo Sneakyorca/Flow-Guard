@@ -505,7 +505,9 @@ table.flows tr.is-failed { background: color-mix(in srgb, var(--bad-bg) 60%, tra
   table.flows .col-uptime, table.flows .col-last { display: none; }
   .mobile-only { display: inline; }
   .mobile-only .status { font-size: 12.5px; }
+  .flow-sub .flow-sub-status { display: block; margin: 3px 0 2px; }
 }
+.nowrap { white-space: nowrap; }
 @media (max-width: 560px) {
   .runner-status span { display: none; }
   .search { width: 100%; }
@@ -681,6 +683,26 @@ table.flows tr.is-failed { background: color-mix(in srgb, var(--bad-bg) 60%, tra
 .faq details[open] summary svg { transform: rotate(45deg); }
 .faq summary:hover { color: var(--ink-2); }
 .faq details p { padding: 0 40px 18px 2px; color: var(--ink-2); font-size: 14.5px; line-height: 1.6; max-width: 70ch; }
+
+/* Landing motion: small and purposeful. The phone settles in, then the failure alert lands on
+   it a beat later (the story of the product in one second); sections rise gently into view as
+   you scroll. Uses the `translate` property so the cards keep their tilt (`transform: rotate`).
+   Off for anyone who asks for reduced motion; scroll reveals only where the browser supports
+   scroll-driven animations, so nothing ever stays hidden. */
+@media (prefers-reduced-motion: no-preference) {
+  .hero-phone { animation: fg-settle .7s .05s both cubic-bezier(.2, .7, .2, 1); }
+  .hero-alert { animation: fg-land .55s .65s both cubic-bezier(.2, .9, .25, 1.15); }
+  .who-card, .how li, .price, .lp-replay { transition: border-color .2s, box-shadow .2s, translate .2s; }
+  .who-card:hover, .how li:hover { border-color: var(--line-strong); translate: 0 -2px; }
+  @supports (animation-timeline: view()) {
+    /* Done after the first 120px of the element is on screen, whatever its height: a percentage
+       range left tall sections half-faded while already readable mid-screen. */
+    .lp-sec > * { animation: fg-reveal linear both; animation-timeline: view(); animation-range: entry 0px entry 120px; }
+  }
+}
+@keyframes fg-settle { from { opacity: 0; translate: 0 18px; } }
+@keyframes fg-land { from { opacity: 0; translate: -14px 10px; scale: .96; } }
+@keyframes fg-reveal { from { opacity: 0; translate: 0 22px; } }
 
 .lp-final { margin-top: 72px; background: var(--ink); color: var(--bg); }
 .lp-final-in { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 24px 56px; align-items: center; padding-top: 56px; padding-bottom: 56px; }

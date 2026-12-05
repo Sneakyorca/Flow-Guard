@@ -31,7 +31,7 @@ interface RunRow {
 }
 
 const DAY = 86_400_000;
-const SCHEDULES: Record<string, string> = { "0 * * * *": "Every 1 hour", "0 */6 * * *": "Every 6 hours", "0 6 * * *": "Daily" };
+const SCHEDULES: Record<string, string> = { "0 * * * *": "Hourly", "0 */6 * * *": "Every 6 hours", "0 6 * * *": "Daily" };
 
 /**
  * Real data for the signed-in user, or null in demo mode (Supabase not configured) or when
