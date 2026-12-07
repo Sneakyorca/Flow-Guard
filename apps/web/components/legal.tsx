@@ -42,7 +42,7 @@ export function DocPage({ title, meta, intro, sections, numbered = true, extra }
               {s.body}
             </section>
           ))}
-          <p className="doc-back"><a className="link" href="#content">Back to top</a> · <Link className="link" href="/help">Help</Link> · <Link className="link" href="/terms">Terms</Link> · <Link className="link" href="/privacy">Privacy</Link></p>
+          <p className="doc-back"><a className="link" href="#content">Back to top</a>, <Link className="link" href="/help">Help</Link>, <Link className="link" href="/terms">Terms</Link>, <Link className="link" href="/privacy">Privacy</Link></p>
         </div>
       </main>
       <LandingFooter />
@@ -52,5 +52,5 @@ export function DocPage({ title, meta, intro, sections, numbered = true, extra }
 
 /** /terms and /privacy. */
 export function LegalPage({ title, intro, sections, other }: { title: string; intro: ReactNode; sections: LegalSection[]; other: { href: string; label: string } }) {
-  return <DocPage title={title} meta="Effective 25 November 2026 · Last updated 25 November 2026" intro={intro} sections={sections} extra={other} />;
+  return <DocPage title={title} meta="Effective 25 November 2026, Last updated 25 November 2026" intro={intro} sections={sections} extra={other} />;
 }

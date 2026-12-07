@@ -1,43 +1,50 @@
 @import "tailwindcss";
 
 /*
- * Oluso UI. Rules (docs/research/design.md):
- * warm paper background, ink text, one accent (signal orange) used sparingly,
- * colour reserved for state, IBM Plex Sans/Mono, nothing below 12px.
+ * Oluso UI: "the gateman's logbook" (docs/research/design.md, round 4).
+ * Oluso means guardian; in Lagos the guardian at the gate keeps a logbook in a school
+ * exercise book: cool white paper, pale blue rules, a red margin line, biro ink.
+ *   paper #FBFCFE · rule blue #C7D6EC · biro navy #1D2B53 (text) · biro blue (actions)
+ *   margin red: failures only · tick green: passes only
+ * Type: Bricolage Grotesque (headlines) + Atkinson Hyperlegible Next (everything else).
+ * Monospace is for real code (stack traces, step syntax), never for labels or times.
  */
 
 :root {
-  --bg: #f6f5f1;
+  --bg: #fbfcfe;
   --surface: #ffffff;
-  --surface-2: #faf9f6;
-  --ink: #17160f;
-  --ink-2: #3b3a33;
-  --muted: #6b685e;
-  --faint: #716e65;
-  --line: #e3e0d6;
-  --line-strong: #cfcbbf;
-  --accent: #e4572e;
-  --accent-ink: #b93d17;
-  --ok: #1f7a4d;
-  --ok-bg: #e7f3ec;
-  --bad: #c8262f;
-  --bad-bg: #fbecea;
-  --bad-line: #efc4bf;
+  --surface-2: #f3f6fb;
+  --ink: #1d2b53;
+  --ink-2: #3a4669;
+  --muted: #5b6687;
+  --faint: #66708f;
+  --line: #dde5f1;
+  --line-strong: #c7d6ec;
+  --rule: #c7d6ec;
+  --margin: #d2344a;
+  --accent: #2445b5;
+  --accent-ink: #1c3792;
+  --ok: #1f7a4e;
+  --ok-bg: #e6f3ec;
+  --bad: #c62b42;
+  --bad-bg: #fcedef;
+  --bad-line: #f2c3cb;
   --warn: #875b00;
-  --warn-bg: #fbf1dc;
-  --focus: #e4572e;
-  /* Orange behind text: white on --accent-btn is 4.8:1 (WCAG AA). --accent itself is for marks and rings. */
-  --accent-btn: #c9461f;
-  --accent-btn-hover: #b13c19;
+  --warn-bg: #fbf2dc;
+  --focus: #2445b5;
+  /* White on biro blue: 7.9:1. */
+  --accent-btn: #2445b5;
+  --accent-btn-hover: #1c3792;
   --on-accent: #ffffff;
-  --accent-wash: color-mix(in srgb, var(--accent) 9%, var(--bg));
+  --accent-wash: color-mix(in srgb, var(--accent) 7%, var(--bg));
   --ok-soft: color-mix(in srgb, var(--ok) 62%, var(--surface));
-  --ok-on-ink: #6fd3a0;
-  --bad-on-ink: #ff8a8f;
-  --code-bg: #f1efe8;
-  --shadow: 0 1px 2px rgb(23 22 15 / 0.06), 0 8px 24px rgb(23 22 15 / 0.08);
-  --font: "IBM Plex Sans Variable", "IBM Plex Sans", ui-sans-serif, system-ui, sans-serif;
-  --mono: "IBM Plex Mono", ui-monospace, "SFMono-Regular", Menlo, monospace;
+  --ok-on-ink: #7fdcab;
+  --bad-on-ink: #ff9aa6;
+  --code-bg: #eef2f9;
+  --shadow: 0 1px 2px rgb(29 43 83 / 0.06), 0 8px 24px rgb(29 43 83 / 0.08);
+  --font: "Atkinson Hyperlegible Next Variable", "Atkinson Hyperlegible Next", ui-sans-serif, system-ui, sans-serif;
+  --display: "Bricolage Grotesque Variable", "Bricolage Grotesque", var(--font);
+  --mono: ui-monospace, "SFMono-Regular", "Cascadia Mono", Menlo, Consolas, monospace;
   color-scheme: light;
 }
 
@@ -45,61 +52,68 @@
    components/theme.tsx). The same tokens are declared twice so both routes stay identical. */
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
-    --bg: #141310;
-    --surface: #1b1a16;
-    --surface-2: #201f1a;
-    --ink: #f1efe7;
-    --ink-2: #d8d5ca;
-    --muted: #a19d90;
-    --faint: #938f84;
-    --line: #2e2c26;
-    --line-strong: #3d3b33;
-    --accent: #f0683f;
-    --accent-ink: #ff8a63;
-    /* Dark text on orange in dark mode: 6:1. White would be 3.1:1. */
-    --accent-btn: #f0683f;
-    --accent-btn-hover: #ff7f57;
-    --on-accent: #141310;
+    /* The logbook at night: navy paper, light biro. */
+    --bg: #111935;
+    --surface: #172042;
+    --surface-2: #1c2650;
+    --ink: #eef2fc;
+    --ink-2: #cbd3ea;
+    --muted: #9ca8c9;
+    --faint: #909cbe;
+    --line: #26325c;
+    --line-strong: #33427a;
+    --rule: #33427a;
+    --margin: #ff6b7d;
+    --accent: #93abff;
+    --accent-ink: #adc0ff;
+    /* Navy text on light biro blue: 7.6:1. */
+    --accent-btn: #93abff;
+    --accent-btn-hover: #adc0ff;
+    --on-accent: #111935;
     --ok: #4cc38a;
-    --ok-bg: #16281e;
-    --bad: #f2555a;
-    --bad-bg: #2c1717;
-    --bad-line: #5a2626;
+    --ok-bg: #12301f;
+    --bad: #ff6b7d;
+    --bad-bg: #3a1620;
+    --bad-line: #6a2433;
     --warn: #e0a83a;
-    --warn-bg: #2b2313;
-    --code-bg: #24221d;
-    --ok-on-ink: #1f7a4d;
-    --bad-on-ink: #c8262f;
+    --warn-bg: #2e2512;
+    --focus: #93abff;
+    --code-bg: #1a2348;
+    --ok-on-ink: #1f7a4e;
+    --bad-on-ink: #c62b42;
     --shadow: 0 1px 2px rgb(0 0 0 / 0.4), 0 8px 24px rgb(0 0 0 / 0.35);
     color-scheme: dark;
   }
 }
 :root[data-theme="dark"] {
-  --bg: #141310;
-  --surface: #1b1a16;
-  --surface-2: #201f1a;
-  --ink: #f1efe7;
-  --ink-2: #d8d5ca;
-  --muted: #a19d90;
-  --faint: #938f84;
-  --line: #2e2c26;
-  --line-strong: #3d3b33;
-  --accent: #f0683f;
-  --accent-ink: #ff8a63;
-  /* Dark text on orange in dark mode: 6:1. White would be 3.1:1. */
-  --accent-btn: #f0683f;
-  --accent-btn-hover: #ff7f57;
-  --on-accent: #141310;
+  --bg: #111935;
+  --surface: #172042;
+  --surface-2: #1c2650;
+  --ink: #eef2fc;
+  --ink-2: #cbd3ea;
+  --muted: #9ca8c9;
+  --faint: #909cbe;
+  --line: #26325c;
+  --line-strong: #33427a;
+  --rule: #33427a;
+  --margin: #ff6b7d;
+  --accent: #93abff;
+  --accent-ink: #adc0ff;
+  /* Navy text on light biro blue: 7.6:1. */
+  --accent-btn: #93abff;
+  --accent-btn-hover: #adc0ff;
+  --on-accent: #111935;
   --ok: #4cc38a;
-  --ok-bg: #16281e;
-  --bad: #f2555a;
-  --bad-bg: #2c1717;
-  --bad-line: #5a2626;
+  --ok-bg: #12301f;
+  --bad: #ff6b7d;
+  --bad-bg: #3a1620;
+  --bad-line: #6a2433;
   --warn: #e0a83a;
-  --warn-bg: #2b2313;
-  --code-bg: #24221d;
-  --ok-on-ink: #1f7a4d;
-  --bad-on-ink: #c8262f;
+  --warn-bg: #2e2512;
+  --focus: #93abff;
+  --code-bg: #1a2348;
+  --ok-on-ink: #1f7a4e;
+  --bad-on-ink: #c62b42;
   --shadow: 0 1px 2px rgb(0 0 0 / 0.4), 0 8px 24px rgb(0 0 0 / 0.35);
   color-scheme: dark;
 }
@@ -126,7 +140,9 @@
 }
 
 /* ---------- primitives ---------- */
-.mono { font-family: var(--mono); font-size: 12.5px; }
+/* Labels, domains and times: the body face with fixed-width digits (monospace is for code only). */
+.mono { font-family: var(--font); font-variant-numeric: tabular-nums; font-size: 0.95em; letter-spacing: 0; }
+h1, h2, h3, .wordmark, .report-score strong, .price-amount, .scan-clock { font-family: var(--display); font-optical-sizing: auto; }
 .num { font-variant-numeric: tabular-nums; }
 .muted { color: var(--muted); }
 .faint { color: var(--faint); }
@@ -389,7 +405,7 @@ table.flows tr.is-failed { background: color-mix(in srgb, var(--bad-bg) 60%, tra
 .err-block header b { color: var(--bad); font-weight: 600; }
 .err-block pre { padding: 10px; font-family: var(--mono); font-size: 12px; line-height: 1.6; white-space: pre-wrap; overflow-wrap: anywhere; color: var(--ink-2); }
 .kv { display: grid; grid-template-columns: auto 1fr; gap: 6px 16px; padding: 14px 16px; border-top: 1px solid var(--line); font-size: 13px; }
-.kv dt { color: var(--muted); } .kv dd { text-align: right; font-family: var(--mono); font-size: 12.5px; }
+.kv dt { color: var(--muted); } .kv dd { text-align: right; font-variant-numeric: tabular-nums; font-size: 13px; }
 
 .empty-start { padding: 28px 24px; max-width: 640px; }
 .empty-start h2 { font-size: 17px; font-weight: 600; }
@@ -422,7 +438,7 @@ table.flows tr.is-failed { background: color-mix(in srgb, var(--bad-bg) 60%, tra
 /* ---------- login / sign-up ---------- */
 .auth-page { min-height: 100vh; display: flex; flex-direction: column; }
 .auth-main { flex: 1; width: 100%; max-width: 420px; margin: 0 auto; padding: 48px 16px 64px; }
-.auth-card { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 28px 26px 24px; box-shadow: 0 1px 2px rgb(23 22 15 / 0.04); }
+.auth-card { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 28px 26px 24px; box-shadow: 0 1px 2px rgb(29 43 83 / 0.05); }
 .auth-card .field input { height: 40px; }
 .auth-card .btn.block { height: 40px; margin-top: 4px; }
 .auth-card h1 { font-size: 22px; font-weight: 650; letter-spacing: -0.015em; }
@@ -587,27 +603,23 @@ table.flows tr.is-failed { background: color-mix(in srgb, var(--bad-bg) 60%, tra
 /* ---------- landing ---------- */
 .lp-wrap { max-width: 1120px; margin: 0 auto; padding-left: 24px; padding-right: 24px; }
 .kicker { font-size: 13px; font-weight: 600; color: var(--accent-ink); }
-.lp-hero { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 0.85fr); gap: 56px; align-items: center; padding-top: 56px; padding-bottom: 64px; }
-.hero-copy h1 { margin-top: 12px; font-size: clamp(34px, 5.2vw, 56px); line-height: 1.04; font-weight: 650; letter-spacing: -0.03em; text-wrap: balance; }
-.hero-copy .lead { margin-top: 18px; font-size: 17px; line-height: 1.55; color: var(--ink-2); max-width: 54ch; }
+.lp-hero { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 56px; align-items: center; padding-top: 64px; padding-bottom: 72px; }
+/* The headline is set big and tight in Bricolage's display cut: the type is the voice here. */
+.hero-copy h1 { font-size: clamp(38px, 5.6vw, 64px); line-height: 0.98; font-weight: 750; letter-spacing: -0.035em; font-stretch: 92%; text-wrap: balance; max-width: 12ch; }
+.hero-copy .lead { margin-top: 20px; font-size: 18px; line-height: 1.55; color: var(--ink-2); max-width: 46ch; }
+.hero-copy .lead-2 { margin-top: 10px; color: var(--ink); font-weight: 600; }
 .scan-form { display: flex; gap: 8px; margin-top: 26px; max-width: 600px; }
 .scan-input { flex: 1; min-width: 0; position: relative; display: flex; align-items: center; }
 .scan-input > svg { position: absolute; left: 13px; color: var(--muted); pointer-events: none; }
-.scan-input .input { margin: 0; height: 48px; padding-left: 38px; font-family: var(--mono); font-size: 14.5px; border-radius: 8px; }
+.scan-input .input { margin: 0; height: 48px; padding-left: 38px; font-size: 15.5px; border-radius: 8px; }
 .scan-form .btn.lg { height: 48px; border-radius: 8px; padding: 0 20px; }
 .scan-small { margin-top: 10px; font-size: 13px; color: var(--muted); max-width: 600px; line-height: 1.5; }
 .scan-checks { list-style: none; display: flex; flex-wrap: wrap; gap: 8px 20px; margin-top: 22px; font-size: 13.5px; color: var(--ink-2); }
 .scan-checks li { display: inline-flex; align-items: center; gap: 7px; }
 .scan-checks svg { color: var(--muted); }
 
-.hero-visual { position: relative; margin: 0; justify-self: center; width: 100%; max-width: 380px; padding: 0 0 0 24px; }
-.hero-phone { width: 250px; margin-left: auto; border-radius: 30px; border: 8px solid #24231e; background: #24231e; box-shadow: var(--shadow); overflow: hidden; transform: rotate(1.5deg); }
-.hero-phone img { display: block; width: 100%; height: auto; border-radius: 22px; }
-.hero-alert { position: absolute; left: 0; bottom: 74px; width: 252px; display: grid; gap: 4px; padding: 13px 15px; border-radius: 10px; background: var(--surface); border: 1px solid var(--line-strong); box-shadow: var(--shadow); font-size: 13px; color: var(--ink-2); line-height: 1.45; transform: rotate(-1deg); }
-.hero-alert-top { display: inline-flex; align-items: center; gap: 6px; font-size: 12.5px; font-weight: 600; color: var(--bad); }
-.hero-alert b { font-size: 15px; color: var(--ink); font-weight: 600; }
-.hero-alert-link { display: inline-flex; align-items: center; gap: 5px; margin-top: 4px; font-weight: 600; color: var(--ink); text-decoration: underline; text-underline-offset: 3px; text-decoration-color: var(--line-strong); }
-.hero-visual figcaption { margin-top: 14px; font-size: 12.5px; color: var(--muted); text-align: right; }
+.hero-visual { margin: 0; width: 100%; max-width: 480px; justify-self: end; }
+.hero-note { margin-top: 10px; font-size: 13px; color: var(--muted); }
 
 .lp-sec { padding-top: 64px; padding-bottom: 8px; }
 .sec-head { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 8px 48px; align-items: end; padding-top: 28px; border-top: 1px solid var(--line); margin-bottom: 24px; }
@@ -684,25 +696,53 @@ table.flows tr.is-failed { background: color-mix(in srgb, var(--bad-bg) 60%, tra
 .faq summary:hover { color: var(--ink-2); }
 .faq details p { padding: 0 40px 18px 2px; color: var(--ink-2); font-size: 14.5px; line-height: 1.6; max-width: 70ch; }
 
-/* Landing motion: small and purposeful. The phone settles in, then the failure alert lands on
-   it a beat later (the story of the product in one second); sections rise gently into view as
-   you scroll. Uses the `translate` property so the cards keep their tilt (`transform: rotate`).
-   Off for anyone who asks for reduced motion; scroll reveals only where the browser supports
-   scroll-driven animations, so nothing ever stays hidden. */
+/* ---------- the logbook (landing hero): the one memorable thing ----------
+   A gateman's logbook page: pale blue rules, a red margin, hourly entries in biro.
+   The page's only orchestrated motion: on load the entries are written in one by one and
+   the 10:00 failure lands last. Nothing else on the landing page animates on its own. */
+/* Rules sit under each entry (border-bottom), so writing always rests on a line instead of
+   being struck through by a background pattern that can't follow taller entries. */
+.logbook { position: relative; background: var(--surface); border: 1px solid var(--line-strong); border-radius: 4px 14px 14px 4px; box-shadow: var(--shadow); padding: 18px 20px 0 0; overflow: hidden; }
+.logbook-head { border-bottom: 1px solid var(--rule); }
+.logbook li { border-bottom: 1px solid var(--rule); padding-bottom: 10px; }
+.logbook li:last-child { border-bottom: 0; }
+.logbook::after { content: ""; display: block; height: 44px; border-top: 1px solid var(--rule); margin-top: -1px; }
+.logbook::before { content: ""; position: absolute; top: 0; bottom: 0; left: 76px; width: 2px; background: var(--margin); opacity: .75; }
+.logbook-head { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; padding: 0 0 12px 92px; min-height: 40px; }
+.logbook-head b { font-family: var(--display); font-size: 17px; font-weight: 650; }
+.logbook-head span { font-size: 13px; color: var(--muted); }
+.logbook ol { list-style: none; }
+.logbook li { display: grid; grid-template-columns: 76px 1fr auto; align-items: start; min-height: 44px; padding-top: 11px; }
+/* Times in the display face: Atkinson's slashed zero (good for telling 0 from O) made a column
+   of times like 07:00 look crossed out. */
+.logbook time { padding: 0 14px 0 16px; text-align: right; font-family: var(--display); font-variant-numeric: tabular-nums; font-size: 15px; font-weight: 550; color: var(--muted); }
+.logbook .entry { padding: 0 12px 0 16px; font-size: 15px; line-height: 22px; color: var(--ink); }
+.logbook .entry small { display: block; font-size: 14px; color: var(--ink-2); line-height: 22px; }
+.logbook .sign { padding-top: 1px; font-family: var(--display); font-weight: 700; font-size: 15px; }
+.logbook li.ok .sign { color: var(--ok); }
+.logbook li.bad { padding-bottom: 14px; }
+.logbook li.bad .entry b { color: var(--bad); }
+.logbook li.bad .sign { color: var(--bad); }
+.logbook li.bad time { color: var(--bad); font-weight: 700; }
+.logbook .entry .link { display: inline-block; margin-top: 6px; font-weight: 600; color: var(--accent); }
 @media (prefers-reduced-motion: no-preference) {
-  .hero-phone { animation: fg-settle .7s .05s both cubic-bezier(.2, .7, .2, 1); }
-  .hero-alert { animation: fg-land .55s .65s both cubic-bezier(.2, .9, .25, 1.15); }
-  .who-card, .how li, .price, .lp-replay { transition: border-color .2s, box-shadow .2s, translate .2s; }
-  .who-card:hover, .how li:hover { border-color: var(--line-strong); translate: 0 -2px; }
-  @supports (animation-timeline: view()) {
-    /* Done after the first 120px of the element is on screen, whatever its height: a percentage
-       range left tall sections half-faded while already readable mid-screen. */
-    .lp-sec > * { animation: fg-reveal linear both; animation-timeline: view(); animation-range: entry 0px entry 120px; }
-  }
+  .logbook li { animation: lb-write .45s both cubic-bezier(.2, .7, .2, 1); }
+  .logbook li:nth-child(1) { animation-delay: .15s; }
+  .logbook li:nth-child(2) { animation-delay: .45s; }
+  .logbook li:nth-child(3) { animation-delay: .75s; }
+  .logbook li:nth-child(4) { animation-delay: 1.25s; animation-duration: .6s; }
+  .logbook li.bad .sign { animation: lb-stamp .35s 1.7s both cubic-bezier(.3, 1.6, .5, 1); }
 }
-@keyframes fg-settle { from { opacity: 0; translate: 0 18px; } }
-@keyframes fg-land { from { opacity: 0; translate: -14px 10px; scale: .96; } }
-@keyframes fg-reveal { from { opacity: 0; translate: 0 22px; } }
+@keyframes lb-write { from { opacity: 0; clip-path: inset(0 100% 0 0); } }
+@keyframes lb-stamp { from { opacity: 0; scale: 1.8; } }
+@media (max-width: 560px) {
+  .logbook { padding-right: 12px; }
+  .logbook::before { left: 58px; }
+  .logbook li { grid-template-columns: 58px 1fr auto; }
+  .logbook time { padding: 0 8px 0 8px; font-size: 13px; }
+  .logbook .entry { padding-left: 12px; font-size: 14px; }
+  .logbook-head { padding-left: 70px; }
+}
 
 .lp-final { margin-top: 72px; background: var(--ink); color: var(--bg); }
 .lp-final-in { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 24px 56px; align-items: center; padding-top: 56px; padding-bottom: 56px; }
@@ -803,7 +843,7 @@ table.flows tr.is-failed { background: color-mix(in srgb, var(--bad-bg) 60%, tra
 @media (max-width: 900px) {
   .site-sections { display: none; }
   .lp-hero { grid-template-columns: minmax(0, 1fr); gap: 40px; padding-top: 36px; padding-bottom: 32px; }
-  .hero-visual { max-width: 340px; padding-left: 0; }
+  .hero-visual { max-width: 520px; justify-self: start; }
   .sec-head, .lp-final-in, .who, .get, .price { grid-template-columns: minmax(0, 1fr); }
   .price-main { border-right: 0; border-bottom: 1px solid var(--line); }
   .how { grid-template-columns: minmax(0, 1fr); }

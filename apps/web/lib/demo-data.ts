@@ -49,9 +49,9 @@ const passingNames = [
 ];
 
 export const demoFlows: DemoFlow[] = [
-  { id: "f-checkout", name: "Guest Checkout & Paystack Modal", domain: "shopkemi.com", status: "failed", time: "14m ago", detail: "Step 5 · “Pay now” did nothing", duration: 11, schedule: "Hourly" },
+  { id: "f-checkout", name: "Guest Checkout & Paystack Modal", domain: "shopkemi.com", status: "failed", time: "14m ago", detail: "Step 5, “Pay now” did nothing", duration: 11, schedule: "Hourly" },
   { id: "f-signup", name: "New User Signup + Onboarding", domain: "app.ledgerly.co", status: "passing", time: "8m ago", detail: "All 5 steps completed successfully", duration: 3.8, schedule: "Hourly" },
-  { id: "f-demo", name: "Pricing Page → Book Demo Form", domain: "ledgerly.co", status: "warning", time: "22m ago", detail: "Slow API response · 4,900ms", duration: 4.9, schedule: "Hourly" },
+  { id: "f-demo", name: "Pricing Page → Book Demo Form", domain: "ledgerly.co", status: "warning", time: "22m ago", detail: "Slow API response, 4,900ms", duration: 4.9, schedule: "Hourly" },
   ...passingNames.map((name, i) => ({
     id: `f-${i}`,
     name,
@@ -82,9 +82,9 @@ export function demoCharts(flows: DemoFlow[]): RangeBuckets {
 }
 
 export const demoActivity: Array<{ status: Status; title: string; desc: string; time: string }> = [
-  { status: "failed", title: "Checkout flow failed", desc: "shopkemi.com · Step 5: “Pay now” did nothing", time: "14m ago" },
-  { status: "passing", title: "Signup flow passed", desc: "app.ledgerly.co · All 5 steps completed", time: "8m ago" },
-  { status: "warning", title: "Slow response detected", desc: "ledgerly.co · API latency exceeded 3s", time: "22m ago" },
+  { status: "failed", title: "Checkout flow failed", desc: "shopkemi.com, Step 5: “Pay now” did nothing", time: "14m ago" },
+  { status: "passing", title: "Signup flow passed", desc: "app.ledgerly.co, All 5 steps completed", time: "8m ago" },
+  { status: "warning", title: "Slow response detected", desc: "ledgerly.co, API latency exceeded 3s", time: "22m ago" },
 ];
 
 export const demoBuilderSteps = [
@@ -133,7 +133,7 @@ export const demoReplay: ReplayData = {
   status: "FAILED",
   flowName: "Guest Checkout & Paystack Modal",
   domain: "shopkemi.com",
-  detectedAt: "Failed Oct 24, 14:02 UTC · sample incident",
+  detectedAt: "Failed Oct 24, 14:02 UTC, sample incident",
   summaryTitle: "A JavaScript error stopped “Pay now” from working",
   summaryBody: "Steps 1–4 passed. Clicking “Pay now” threw a TypeError before the Paystack window could open, so no customer can pay right now.",
   failedStep: 4,
@@ -175,7 +175,7 @@ export const demoReplay: ReplayData = {
     '<main>\n  <h1>Checkout</h1>\n  <input id="email" type="email"\n    value="ada.k@example.com" />\n  <input id="phone" type="tel"\n    value="0803 555 0142" />\n  <button id="pay" onclick="payNow()">\n    Pay now\n  </button>\n  <!-- Paystack window not found -->\n</main>',
   environment: [
     ["Browser", "Chromium, mobile emulation"],
-    ["Viewport", "390 × 844 · iPhone-sized"],
+    ["Viewport", "390 × 844, iPhone-sized"],
     ["Runner", "GitHub Actions"],
     ["Total duration", "8.9 seconds"],
   ],

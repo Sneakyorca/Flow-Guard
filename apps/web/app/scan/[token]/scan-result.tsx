@@ -54,8 +54,8 @@ export function ScanResult({ scan, reused = false }: { scan: PublicScan; reused?
 
   // Tab title shows progress, so people can switch tabs and still see it.
   useEffect(() => {
-    if (pending) document.title = `Scanning ${scan.host}… · Oluso`;
-    else if (scan.report) document.title = `${scan.host} scored ${scan.report.score}/100 · Oluso`;
+    if (pending) document.title = `Scanning ${scan.host}…, Oluso`;
+    else if (scan.report) document.title = `${scan.host} scored ${scan.report.score}/100, Oluso`;
   }, [pending, scan.host, scan.report]);
 
   // When the report lands while the page is open: pop-up message, and a browser notification if asked for.
@@ -154,7 +154,7 @@ export function ScanResult({ scan, reused = false }: { scan: PublicScan; reused?
       label: "Broken links",
       ok: r.broken_links.length === 0,
       text: r.broken_links.length ? `${r.broken_links.length} of ${r.links_checked} links checked are broken.` : `None of the ${r.links_checked} links checked returned an error.`,
-      items: r.broken_links.slice(0, 8).map((b) => `${b.status ?? "No answer"} · ${b.url} (on ${b.found_on})`),
+      items: r.broken_links.slice(0, 8).map((b) => `${b.status ?? "No answer"}, ${b.url} (on ${b.found_on})`),
     },
     {
       label: "Phone layout",
@@ -180,9 +180,8 @@ export function ScanResult({ scan, reused = false }: { scan: PublicScan; reused?
       )}
       <div className="scan-head">
         <div>
-          <p className="kicker">Free scan report</p>
           <h1>{scan.host}</h1>
-          <p className="num muted">{r.pages_scanned.length} pages and {r.links_checked} links in {Math.round(r.duration_ms / 1000)} seconds · <span suppressHydrationWarning>{new Date(r.started_at).toLocaleString("en-GB", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })}</span></p>
+          <p className="num muted">{r.pages_scanned.length} pages and {r.links_checked} links in {Math.round(r.duration_ms / 1000)} seconds, <span suppressHydrationWarning>{new Date(r.started_at).toLocaleString("en-GB", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })}</span></p>
         </div>
         <div className={`score-card ${r.score >= 90 ? "good" : r.score >= 60 ? "fair" : "poor"}`}>
           <span className="report-score"><strong className="num">{r.score}</strong><span className="muted">/ 100</span></span>

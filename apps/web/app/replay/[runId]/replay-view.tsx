@@ -93,7 +93,7 @@ export function ReplayView({ data, shareId, mode, flowId }: { data: ReplayData; 
             {failStep ? (
               <>
                 <p className="story-step"><span className="num">Step {failIdx! + 1} of {data.steps.length}</span>{failStep.instruction}</p>
-                <p className="story-meta"><span className="mono">{data.domain}</span> · {data.viewport === "mobile" ? "phone" : "desktop"} · {passed} step{passed === 1 ? "" : "s"} passed before it</p>
+                <p className="story-meta"><span className="mono">{data.domain}</span>, {data.viewport === "mobile" ? "phone" : "desktop"}, {passed} step{passed === 1 ? "" : "s"} passed before it</p>
               </>
             ) : (
               <p className="story-step">Before the first step: the start page <span className="mono">{data.startUrl}</span> didn’t load.</p>
@@ -118,7 +118,7 @@ export function ReplayView({ data, shareId, mode, flowId }: { data: ReplayData; 
       <div className="replay-grid">
         <div className="rg-video">
           {data.videoUrl ? (
-            <ReplayPlayer videoUrl={data.videoUrl} poster={failStep?.screenshot ?? undefined} label={data.viewport === "mobile" ? "390 × 844 · phone" : "1440 × 900 · desktop"} sample={data.source === "demo"} />
+            <ReplayPlayer videoUrl={data.videoUrl} poster={failStep?.screenshot ?? undefined} label={data.viewport === "mobile" ? "390 × 844, phone" : "1440 × 900, desktop"} sample={data.source === "demo"} />
           ) : (
             // A real run without a stored video: say so rather than showing a sample.
             <section className="panel player" aria-label="Recording">
@@ -159,7 +159,7 @@ export function ReplayView({ data, shareId, mode, flowId }: { data: ReplayData; 
               data.networkErrors.map((n, i) => (
                 <div className="err-block" key={i}>
                   <header><span className="mono">{n.method} {n.path}</span><b className="num">{n.status ?? "failed"}</b></header>
-                  <pre>{n.statusText} · at {n.at}{n.details ? `\n\n${n.details}` : ""}</pre>
+                  <pre>{n.statusText}, at {n.at}{n.details ? `\n\n${n.details}` : ""}</pre>
                 </div>
               ))
             )}

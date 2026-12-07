@@ -48,7 +48,7 @@ export function StepTimeline({ steps, compact = false }: { steps: Step[]; compac
           <div className="shot-dialog-in">
             <header>
               <div>
-                <span className="muted num">Step {open + 1} of {steps.length} · after the step ran</span>
+                <span className="muted num">Step {open + 1} of {steps.length}, after the step ran</span>
                 <h2 id="shot-h">{shot.instruction}</h2>
               </div>
               <button type="button" className="btn ghost sm" onClick={() => dialog.current?.close()} aria-label="Close"><Icon name="x" size={16} /></button>

@@ -17,7 +17,8 @@ export function StatePage({ kicker, title, children, actions, code, broken = tru
       </header>
       <main className="state-page" id="content">
         {broken && <BrokenRoute />}
-        <p className="kicker">{kicker}</p>
+        {/* kicker kept for screen readers only: the heading already says what happened */}
+        <p className="sr-only">{kicker}</p>
         <h1>{title}</h1>
         <div className="state-body">{children}</div>
         <div className="state-actions">{actions}</div>

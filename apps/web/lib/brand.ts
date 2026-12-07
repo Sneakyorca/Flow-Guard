@@ -3,19 +3,23 @@ import { WORDMARK } from "./brand-outlines";
 /** Brand constants shared by icons, the web manifest and Open Graph images. */
 export const BRAND = {
   name: "Oluso",
-  tagline: "Is your checkout working right now?",
-  description: "Oluso runs your signup, login and checkout in a real browser every hour and sends you the recording when something breaks.",
-  paper: "#f6f5f1",
-  ink: "#17160f",
-  muted: "#6b685e",
-  line: "#e3e0d6",
-  accent: "#e4572e",
-  /** Orange used behind white text (buttons): 4.8:1, passes WCAG AA. */
-  accentButton: "#c9461f",
-  ok: "#1f7a4d",
-  bad: "#c8262f",
-  warn: "#9a6700",
-  darkBg: "#141310",
+  tagline: "Someone checks your checkout every hour.",
+  description: "Oluso tries your signup, login and checkout in a real browser every hour, writes down what happened, and sends you the video when something breaks.",
+  // The gateman's logbook palette (globals.css): exercise-book paper, biro ink, margin red.
+  paper: "#fbfcfe",
+  ink: "#1d2b53",
+  muted: "#5b6687",
+  line: "#c7d6ec",
+  /** Biro blue: actions and the mark's checked point. */
+  accent: "#2445b5",
+  /** Biro blue behind white text (buttons): 7.9:1. */
+  accentButton: "#2445b5",
+  /** Margin red: failures only. */
+  margin: "#d2344a",
+  ok: "#1f7a4e",
+  bad: "#c62b42",
+  warn: "#875b00",
+  darkBg: "#111935",
 };
 
 /**
@@ -35,7 +39,7 @@ export const MARK = {
 /** The app icon as an SVG string (same drawing as app/icon.svg), for generated PNGs. */
 export function markSvg(size: number, { tile = BRAND.ink, line = BRAND.paper, rounded = true } = {}): string {
   const c = (p: { cx: number; cy: number; r: number }, fill: string) => `<circle cx="${p.cx}" cy="${p.cy}" r="${p.r}" fill="${fill}"/>`;
-  return `<svg xmlns="http://www.w3.org/2000/svg" width="${size}" height="${size}" viewBox="0 0 32 32"><rect width="32" height="32" rx="${rounded ? MARK.radius : 0}" fill="${tile}"/><path d="${MARK.route}" fill="none" stroke="${line}" stroke-width="${MARK.stroke}" stroke-linecap="round"/>${c(MARK.start, line)}${c(MARK.middle, line)}${c(MARK.end, BRAND.accent)}</svg>`;
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="${size}" height="${size}" viewBox="0 0 32 32"><rect width="32" height="32" rx="${rounded ? MARK.radius : 0}" fill="${tile}"/><path d="${MARK.route}" fill="none" stroke="${line}" stroke-width="${MARK.stroke}" stroke-linecap="round"/>${c(MARK.start, line)}${c(MARK.middle, line)}${c(MARK.end, "#4cc38a")}</svg>`;
 }
 
 /**

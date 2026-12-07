@@ -91,7 +91,7 @@ export async function getReplay(token: string): Promise<ReplayData | null> {
     domSnapshot: "DOM snapshots are kept in the run's diagnostics.json in storage.",
     environment: [
       ["Browser", "Chromium (headless)"],
-      ["Viewport", run.flow.viewport === "mobile" ? "390 × 844 · iPhone 15" : "1440 × 900 · Desktop"],
+      ["Viewport", run.flow.viewport === "mobile" ? "390 × 844, iPhone 15" : "1440 × 900, Desktop"],
       ["Runner", "GitHub Actions (free tier)"],
       ["Total duration", `${((run.duration_ms ?? 0) / 1000).toFixed(1)} seconds`],
     ],

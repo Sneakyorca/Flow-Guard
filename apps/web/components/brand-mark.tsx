@@ -9,7 +9,7 @@ export function BrandMark({ size = 22 }: { size?: number }) {
       <path d={MARK.route} fill="none" stroke="var(--bg)" strokeWidth={MARK.stroke} strokeLinecap="round" />
       <circle {...MARK.start} fill="var(--bg)" />
       <circle {...MARK.middle} fill="var(--bg)" />
-      <circle {...MARK.end} fill="var(--accent)" />
+      <circle {...MARK.end} fill="#4cc38a" />
     </svg>
   );
 }

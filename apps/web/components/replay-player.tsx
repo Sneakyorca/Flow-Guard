@@ -4,7 +4,7 @@
  * The run's video. Mobile runs are tall (390 × 844), so the video sits centred on a quiet
  * stage instead of stretching edge to edge. `sample` labels the sample recording as such.
  */
-export function ReplayPlayer({ videoUrl, poster, label = "390 × 844 · phone", sample = false }: { videoUrl: string; poster?: string; label?: string; sample?: boolean }) {
+export function ReplayPlayer({ videoUrl, poster, label = "390 × 844, phone", sample = false }: { videoUrl: string; poster?: string; label?: string; sample?: boolean }) {
   return (
     <section className="panel player" aria-label={sample ? "Sample recording" : "Recording"}>
       <div className="player-bar">

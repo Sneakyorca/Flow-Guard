@@ -91,7 +91,7 @@ export function MonitorsView() {
             <div className="stat">
               <span className="stat-label">Runs passed</span>
               <span className="stat-value num">{formatRate(t.rate)}</span>
-              <span className="stat-sub num">{t.runs ? `${t.passed} of ${t.runs} runs${t.fail ? ` · ${t.fail} failed` : ""}${t.flaky ? ` · ${t.flaky} flaky` : ""}` : "no runs yet"}</span>
+              <span className="stat-sub num">{t.runs ? `${t.passed} of ${t.runs} runs${t.fail ? `, ${t.fail} failed` : ""}${t.flaky ? `, ${t.flaky} flaky` : ""}` : "no runs yet"}</span>
             </div>
             <RunsChart buckets={buckets} size={RANGES[range].size} label={`Runs per ${range === "30d" ? "day" : range === "7d" ? "6 hours" : "hour"}, ${RANGES[range].long}`} startLabel={START_LABEL[range]} />
             <ChartLegend />
@@ -106,7 +106,7 @@ export function MonitorsView() {
           </div>
         </div>
         <div className="health-foot">
-          <span><b className={failed ? "t-bad" : ""}>{failed} failing</b> · {warning} {live ? "flaky" : "slow"} · {passing} passing{live ? "" : " · sample data"}</span>
+          <span><b className={failed ? "t-bad" : ""}>{failed} failing</b>, {warning} {live ? "flaky" : "slow"}, {passing} passing{live ? "" : ", sample data"}</span>
           {live && <span>Updates every minute while this tab is open</span>}
         </div>
       </section>
@@ -118,7 +118,7 @@ export function MonitorsView() {
             <b>{failingFlow.name} is failing</b>
             <p>{live ? `${failingFlow.detail.replace(/[.\s]*$/, ".")} On ${failingFlow.domain}, ${failingFlow.time}.` : `Step 5 (“Pay now”) threw a JavaScript error on ${failingFlow.domain}, ${failingFlow.time}. Customers can’t pay.`}</p>
           </div>
-          <Link className="btn" href={failingFlow.replayToken ? `/replay/${failingFlow.replayToken}` : REPLAY}>Watch the replay <Icon name="arrow" /></Link>
+          <Link className="btn" href={failingFlow.replayToken ? `/replay/${failingFlow.replayToken}` : REPLAY}>Watch the replay</Link>
         </div>
       )}
 
@@ -154,7 +154,7 @@ export function MonitorsView() {
                   <td>
                     <Link className="flow-name" href={`/flows/${f.id}`}>{f.name}</Link>
                     {/* On phones the status gets its own line; site and schedule stay together below it. */}
-                    <div className="flow-sub"><span className="mobile-only flow-sub-status"><StatusLabel status={f.status} text={f.statusText} /></span><span className="mono">{f.domain}</span> · <span className="nowrap">{f.schedule.toLowerCase()}</span></div>
+                    <div className="flow-sub"><span className="mobile-only flow-sub-status"><StatusLabel status={f.status} text={f.statusText} /></span><span className="mono">{f.domain}</span>, <span className="nowrap">{f.schedule.toLowerCase()}</span></div>
                   </td>
                   <td className="col-uptime">
                     <div className="uptime-pct"><span className="num">{ran ? formatRate(ok / ran) : "–"}</span><span className="num">{ran ? `${ran} runs` : ""}</span></div>

@@ -150,7 +150,7 @@ export function Builder({ initial, template }: { initial?: BuilderInitial; templ
             {FLOW_TEMPLATES.map((t) => (
               <button type="button" key={t.id} className="tpl" aria-pressed={picked === t.id} onClick={() => applyTemplate(t.id)}>
                 <b>{t.label}</b>
-                <small>{t.steps.length} steps · {t.hint}</small>
+                <small>{t.steps.length} steps, {t.hint}</small>
               </button>
             ))}
           </div>

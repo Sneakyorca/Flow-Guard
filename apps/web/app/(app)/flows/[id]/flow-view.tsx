@@ -119,9 +119,9 @@ function FlowDetailView({ d }: { d: FlowDetail }) {
           <Icon name="x-circle" size={20} />
           <div>
             <b>The last run failed{latest.failedStep !== null ? ` at step ${latest.failedStep + 1}` : ""}</b>
-            <p>{latest.summary} · {when(latest.startedAt)}</p>
+            <p>{latest.summary}, {when(latest.startedAt)}</p>
           </div>
-          {latest.token && <Link className="btn" href={`/replay/${latest.token}`}>Watch the replay <Icon name="arrow" /></Link>}
+          {latest.token && <Link className="btn" href={`/replay/${latest.token}`}>Watch the replay</Link>}
         </div>
       )}
       {running && (
@@ -143,7 +143,7 @@ function FlowDetailView({ d }: { d: FlowDetail }) {
             <div className="stat">
               <span className="stat-label">Runs passed</span>
               <span className="stat-value num">{formatRate(t.rate)}</span>
-              <span className="stat-sub num">{t.runs ? `${t.passed} of ${t.runs}${t.fail ? ` · ${t.fail} failed` : ""}${t.flaky ? ` · ${t.flaky} flaky` : ""}` : "no runs yet"}</span>
+              <span className="stat-sub num">{t.runs ? `${t.passed} of ${t.runs}${t.fail ? `, ${t.fail} failed` : ""}${t.flaky ? `, ${t.flaky} flaky` : ""}` : "no runs yet"}</span>
             </div>
             <RunsChart buckets={buckets} size={RANGES[range].size} label={`${d.name}: runs, ${RANGES[range].long}`} startLabel={START_LABEL[range]} />
             <ChartLegend />

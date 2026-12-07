@@ -5,6 +5,7 @@ import { ToastProvider } from "@/components/toast";
 import { ReplayPlayer } from "@/components/replay-player";
 import { StepTimeline } from "@/components/step-timeline";
 import { Icon } from "@/components/ui";
+import { Logbook } from "@/components/logbook";
 import { DEMO_REPLAY_ID, demoReplay } from "@/lib/demo-data";
 import { NAIRA_ZERO } from "@/lib/brand-outlines";
 import { supabaseConfigured } from "@/lib/supabase/env";
@@ -66,27 +67,18 @@ export default async function LandingPage() {
         {/* 1. Hero: the free scan */}
         <section className="lp-hero lp-wrap" aria-labelledby="hero-h">
           <div className="hero-copy">
-            <p className="kicker">Free one-minute scan · no account</p>
-            <h1 id="hero-h">Is your checkout working right now?</h1>
-            <p className="lead">Your homepage can load fine while the Pay button does nothing. Paste your address and we’ll open your site on a phone-sized screen and tell you what’s broken, in about a minute.</p>
+            <h1 id="hero-h">Someone checks your checkout every hour.</h1>
+            <p className="lead">Your homepage can load fine while the Pay button does nothing. Oluso tries your checkout the way a customer would, writes down what happened, and sends you the video when something breaks.</p>
+            <p className="lead lead-2">Start with a free scan of your site. No account, about a minute.</p>
             <ScanForm id="hero-scan" />
             <ul className="scan-checks" aria-label="What the scan checks">
               {SCAN_CHECKS.map(([icon, text]) => <li key={text}><Icon name={icon} size={15} />{text}</li>)}
             </ul>
           </div>
-          <figure className="hero-visual" aria-label="What a failure alert looks like">
-            <div className="hero-phone">
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src="/sample/step-05.jpg" width={390} height={844} alt="A checkout page with a Pay now button, captured by Oluso at the moment the button stopped working" />
-            </div>
-            <div className="hero-alert" aria-hidden="true">
-              <span className="hero-alert-top"><Icon name="x-circle" size={15} /> Checkout failed at step 5</span>
-              <b>“Pay now” did nothing</b>
-              <span>A JavaScript error stopped the Paystack window opening. shopkemi.com, 14:02</span>
-              <span className="hero-alert-link">Watch the replay <Icon name="arrow" size={13} /></span>
-            </div>
-            <figcaption>From the sample replay: a test shop with a broken Pay button.</figcaption>
-          </figure>
+          <div className="hero-visual">
+            <Logbook replayHref={`/replay/${DEMO_REPLAY_ID}`} />
+            <p className="hero-note">From a test shop we built and broke on purpose.</p>
+          </div>
         </section>
 
         {/* 2. The scan's example report */}
@@ -136,7 +128,7 @@ export default async function LandingPage() {
               <span className="how-n" aria-hidden="true">2</span>
               <h3>It runs every hour in a real browser</h3>
               <p>Chrome, at phone or desktop size, on GitHub Actions. Every hour, every 6 hours or once a day; you choose.</p>
-              <p className="how-eg mono">14:07 passed · 15:07 passed · 16:07 failed</p>
+              <p className="how-eg mono">14:07 passed, 15:07 passed, 16:07 failed</p>
             </li>
             <li>
               <span className="how-n" aria-hidden="true">3</span>
@@ -237,7 +229,7 @@ export default async function LandingPage() {
             </div>
             <div className="lp-final-form">
               <ScanForm id="final-scan" />
-              <p className="lp-final-alt">Already know what to watch? <Link href={startHref}>{startLabel} <Icon name="arrow" size={13} /></Link></p>
+              <p className="lp-final-alt">Already know what to watch? <Link href={startHref}>{startLabel}</Link></p>
             </div>
           </div>
         </section>

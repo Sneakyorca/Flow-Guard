@@ -4,7 +4,7 @@ import { Icon } from "./ui";
 
 export type Theme = "system" | "light" | "dark";
 const KEY = "oluso-theme";
-const PAPER = { light: "#f6f5f1", dark: "#141310" };
+const PAPER = { light: "#fbfcfe", dark: "#111935" };
 
 /**
  * Runs in <head> before the first paint, so a chosen theme never flashes the other one.

@@ -127,7 +127,7 @@ export async function getLiveData(): Promise<LiveData | null> {
       return {
         status: failed ? "failed" : r.flaky ? "warning" : "passing",
         title: `${f.name} ${failed ? "failed" : r.flaky ? "passed on retry" : "passed"}`,
-        desc: `${hostname(f.start_url)} · ${failed ? r.explanation?.title ?? r.error_message ?? "see the replay" : `${((r.duration_ms ?? 0) / 1000).toFixed(1)}s`}`,
+        desc: `${hostname(f.start_url)}, ${failed ? r.explanation?.title ?? r.error_message ?? "see the replay" : `${((r.duration_ms ?? 0) / 1000).toFixed(1)}s`}`,
         time: relative(r.started_at, now),
         href: `/replay/${r.public_share_token}`,
       };

@@ -1,8 +1,7 @@
 import type { Metadata, Viewport } from "next";
 // Self-hosted fonts: no request to Google, works on slow or offline connections.
-import "@fontsource-variable/ibm-plex-sans";
-import "@fontsource/ibm-plex-mono/400.css";
-import "@fontsource/ibm-plex-mono/500.css";
+import "@fontsource-variable/bricolage-grotesque";
+import "@fontsource-variable/atkinson-hyperlegible-next";
 import "./globals.css";
 import { BRAND, siteUrl } from "@/lib/brand";
 import { THEME_SCRIPT } from "@/components/theme";
@@ -22,8 +21,8 @@ export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
   themeColor: [
-    { media: "(prefers-color-scheme: light)", color: "#f6f5f1" },
-    { media: "(prefers-color-scheme: dark)", color: "#141310" },
+    { media: "(prefers-color-scheme: light)", color: "#fbfcfe" },
+    { media: "(prefers-color-scheme: dark)", color: "#111935" },
   ],
 };
 

@@ -62,7 +62,7 @@ export function ScanForm({ id = "scan", variant = "accent", onDemoDone }: { id?:
           <input id={`${id}-url`} className="input" required type="text" inputMode="url" autoComplete="url" autoCapitalize="none" spellCheck={false} value={scanUrl} onChange={(e) => { setScanUrl(e.target.value); if (message) setMessage(""); }} placeholder="yourshop.com" disabled={state === "running"} aria-invalid={message ? true : undefined} aria-describedby={message ? `${id}-msg` : `${id}-small`} />
         </span>
         <Button variant={variant} size="lg" type="submit" disabled={state === "running"}>
-          {state === "running" ? <><Icon name="refresh" size={16} className="spin" /> Starting…</> : <>Scan my site <Icon name="arrow" size={16} /></>}
+          {state === "running" ? <><Icon name="refresh" size={16} className="spin" /> Starting…</> : "Scan my site"}
         </Button>
       </form>
       {message && (

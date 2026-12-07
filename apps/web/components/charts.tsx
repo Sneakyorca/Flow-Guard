@@ -252,7 +252,7 @@ export function DurationChart({ buckets, size, label, startLabel }: { buckets: B
           {hb && hb.ms !== null && <circle cx={x(i!)} cy={y(hb.ms)} r={4} className="dot" />}
         </svg>
         <Tooltip i={i} n={n}>
-          {hb && <><b>{hb.ms === null ? "No runs" : `${formatMs(hb.ms)} median`}</b><span>{slotLabel(hb.t, size)}{hb.ms !== null ? ` · ${hb.pass + hb.fail + hb.flaky} runs` : ""}</span></>}
+          {hb && <><b>{hb.ms === null ? "No runs" : `${formatMs(hb.ms)} median`}</b><span>{slotLabel(hb.t, size)}{hb.ms !== null ? `, ${hb.pass + hb.fail + hb.flaky} runs` : ""}</span></>}
         </Tooltip>
       </div>
       <Ticks buckets={buckets} size={size} w={w} />
@@ -287,7 +287,7 @@ export function DayStrip({ buckets, label }: { buckets: Bucket[]; label: string 
         })}
       </svg>
       <Tooltip i={i} n={n}>
-        {i !== null && <><b>{runsLine(buckets[i])}</b><span>{slotLabel(buckets[i].t, 86_400_000)}{buckets[i].ms !== null ? ` · ${formatMs(buckets[i].ms)} median` : ""}</span></>}
+        {i !== null && <><b>{runsLine(buckets[i])}</b><span>{slotLabel(buckets[i].t, 86_400_000)}{buckets[i].ms !== null ? `, ${formatMs(buckets[i].ms)} median` : ""}</span></>}
       </Tooltip>
     </div>
   );

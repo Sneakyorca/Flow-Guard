@@ -22,7 +22,7 @@ export default async function Image({ params }: { params: Promise<{ runId: strin
   const title = safe.length > 90 ? `${safe.slice(0, 87)}…` : safe;
   return new ImageResponse(
     (
-      <OgFrame footer={`Run replay · ${data.domain}`}>
+      <OgFrame footer={`Run replay, ${data.domain}`}>
         <div style={{ display: "flex", alignItems: "center", gap: 14, fontSize: 28, color: tone, fontWeight: 600 }}>
           <div style={{ width: 18, height: 18, borderRadius: 9, background: tone }} />
           {failed ? "Failed" : "Passed"}
@@ -36,7 +36,7 @@ export default async function Image({ params }: { params: Promise<{ runId: strin
               {i + 1}
             </div>
           ))}
-          <div style={{ display: "flex", alignItems: "center", marginLeft: 10, fontSize: 24, color: BRAND.muted }}>{data.steps.length} steps · video, console and network log</div>
+          <div style={{ display: "flex", alignItems: "center", marginLeft: 10, fontSize: 24, color: BRAND.muted }}>{data.steps.length} steps, video, console and network log</div>
         </div>
       </OgFrame>
     ),

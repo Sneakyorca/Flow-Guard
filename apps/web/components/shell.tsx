@@ -117,7 +117,7 @@ function RunnerStatus() {
     return (
       <div className="runner-status" title="Sample workspace">
         <span className="status passing"><span className="d" aria-hidden="true" /></span>
-        <span>Sample data · runs hourly at :07</span>
+        <span>Sample data, runs hourly at :07</span>
       </div>
     );
   }
@@ -135,7 +135,7 @@ function RunnerStatus() {
       <span className={`status ${last === null ? "pending" : stale ? "warning" : "passing"}`}><span className="d" aria-hidden="true" /></span>
       <span>
         {last === null ? "No runs yet" : `Last run ${ago! < 1 ? "just now" : ago! < 60 ? `${ago}m ago` : ago! < 1440 ? `${Math.floor(ago! / 60)}h ago` : `${Math.floor(ago! / 1440)}d ago`}`}
-        {stale ? " (late)" : ""} · next check about {nextLabel}
+        {stale ? " (late)" : ""}, next check about {nextLabel}
       </span>
     </div>
   );

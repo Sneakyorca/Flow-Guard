@@ -8,7 +8,7 @@ export const metadata: Metadata = { title: "Page not found", robots: { index: fa
 export default function NotFound() {
   return (
     <StatePage
-      kicker="404 · page not found"
+      kicker="404, page not found"
       title="There’s no page at this address"
       actions={<><Link className="btn primary" href="/">Go to the home page</Link><Link className="btn" href="/monitors">Your monitors</Link><Link className="btn ghost" href="/help">Help</Link></>}
     >

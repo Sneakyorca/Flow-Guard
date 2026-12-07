@@ -12,7 +12,7 @@ export default async function Image() {
   const days = Array.from({ length: 30 }, (_, i) => (i === 24 ? "bad" : i === 11 ? "warn" : "ok"));
   return new ImageResponse(
     (
-      <OgFrame footer="Free during beta · start with a one-minute site scan">
+      <OgFrame footer="Free during beta, start with a one-minute site scan">
         <div style={{ fontSize: 68, fontWeight: 600, lineHeight: 1.08, letterSpacing: -1.5, maxWidth: 960 }}>{BRAND.tagline}</div>
         <div style={{ marginTop: 22, fontSize: 30, color: BRAND.muted, lineHeight: 1.35, maxWidth: 940 }}>
           Plain-English checks for your signup, login and checkout, every hour in a real browser. When one breaks, you get the replay.
