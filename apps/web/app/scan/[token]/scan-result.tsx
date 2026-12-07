@@ -29,7 +29,47 @@ function stageFor(status: PublicScan["status"], elapsedS: number): number {
 
 const mmss = (s: number) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
 
-export function ScanResult({ scan, reused = false }: { scan: PublicScan; reused?: boolean }) {
+/**
+ * Sharing, so the report travels without the owner (or the founder) having to talk to anyone:
+ * a pre-written WhatsApp message, a copyable link, and for good scores a badge for their site.
+ */
+function ShareScan({ host, score, token }: { host: string; score: number; token: string }) {
+  const notify = useToast();
+  const [origin, setOrigin] = useState("");
+  useEffect(() => setOrigin(window.location.origin), []);
+  const reportUrl = `${origin}/scan/${token}`;
+  const message = score >= 80
+    ? `I checked ${host} with Oluso and it scored ${score}/100. Free one-minute check for your own site: ${origin}`
+    : `Oluso found a few things to fix on ${host}. Here's the report: ${reportUrl}`;
+  const badge = `<a href="${reportUrl}"><img src="${reportUrl}/badge.svg" alt="Checked by Oluso: ${score}/100" height="24"></a>`;
+
+  async function copy(text: string, what: string) {
+    try { await navigator.clipboard.writeText(text); notify(`${what} copied.`, "ok"); }
+    catch { notify(`Couldn’t copy. Select the text and copy it yourself.`, "bad"); }
+  }
+
+  return (
+    <section className="panel share-scan" aria-labelledby="share-h">
+      <h2 id="share-h">{score >= 80 ? "Show people your site is checked" : "Send this to whoever runs your site"}</h2>
+      <p>{score >= 80 ? "Share the result, or put the badge on your site so customers can see someone checks it." : "They can open the report without an account and fix what it lists."}</p>
+      <div className="share-actions">
+        <a className="btn accent" href={`https://wa.me/?text=${encodeURIComponent(message)}`} target="_blank" rel="noopener noreferrer">Share on WhatsApp</a>
+        <button type="button" className="btn" onClick={() => copy(reportUrl, "Report link")} disabled={!origin}>Copy report link</button>
+      </div>
+      {score >= 80 && origin && (
+        <div className="share-badge">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src={`/scan/${token}/badge.svg`} alt={`Checked by Oluso: ${score}/100`} height={24} />
+          <label htmlFor="badge-code">Badge code for your site’s footer</label>
+          <textarea id="badge-code" readOnly rows={3} value={badge} onFocus={(e) => e.currentTarget.select()} />
+          <button type="button" className="btn sm" onClick={() => copy(badge, "Badge code")}>Copy badge code</button>
+        </div>
+      )}
+    </section>
+  );
+}
+
+export function ScanResult({ scan, reused = false, token = "" }: { scan: PublicScan; reused?: boolean; token?: string }) {
   const router = useRouter();
   const notify = useToast();
   const pending = scan.status === "queued" || scan.status === "running";
@@ -54,8 +94,8 @@ export function ScanResult({ scan, reused = false }: { scan: PublicScan; reused?
 
   // Tab title shows progress, so people can switch tabs and still see it.
   useEffect(() => {
-    if (pending) document.title = `Scanning ${scan.host}…, Oluso`;
-    else if (scan.report) document.title = `${scan.host} scored ${scan.report.score}/100, Oluso`;
+    if (pending) document.title = `Scanning ${scan.host}… · Oluso`;
+    else if (scan.report) document.title = `${scan.host} scored ${scan.report.score}/100 · Oluso`;
   }, [pending, scan.host, scan.report]);
 
   // When the report lands while the page is open: pop-up message, and a browser notification if asked for.
@@ -214,6 +254,7 @@ export function ScanResult({ scan, reused = false }: { scan: PublicScan; reused?
           <div className="player-stage"><video className="video" src={scan.videoUrl} controls playsInline preload="metadata" aria-label={`Recording of ${scan.host} on a phone`} /></div>
         </section>
       )}
+      <ShareScan host={scan.host} score={r.score} token={token} />
       <section className="cta-band">
         <div>
           <h2>A scan checks pages. Oluso checks the journey.</h2>

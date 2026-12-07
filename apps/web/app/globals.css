@@ -944,3 +944,12 @@ table.flows tr.is-failed { background: color-mix(in srgb, var(--bad-bg) 60%, tra
 .theme-switch button[aria-checked="true"] { background: var(--surface); color: var(--ink); box-shadow: 0 1px 2px rgb(0 0 0 / .08); }
 .theme-switch.labelled button { height: 30px; padding: 0 10px; }
 @media (max-width: 560px) { .setting:has(.theme-switch) { grid-template-columns: minmax(0, 1fr); } }
+
+/* Share a scan: WhatsApp first (where sellers already are), then the link, then the badge. */
+.share-scan { margin-top: 16px; padding: 20px 22px; }
+.share-scan h2 { font-size: 18px; font-weight: 650; }
+.share-scan > p { margin-top: 6px; color: var(--ink-2); font-size: 14.5px; line-height: 1.5; max-width: 60ch; }
+.share-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
+.share-badge { display: grid; gap: 8px; margin-top: 18px; padding-top: 16px; border-top: 1px solid var(--line); justify-items: start; }
+.share-badge label { font-size: 13.5px; font-weight: 600; }
+.share-badge textarea { width: 100%; font-family: var(--mono); font-size: 12px; line-height: 1.5; padding: 8px 10px; border: 1px solid var(--line-strong); border-radius: 6px; background: var(--code-bg); color: var(--ink); resize: none; }

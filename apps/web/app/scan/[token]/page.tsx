@@ -27,7 +27,7 @@ export default async function ScanReportPage({ params, searchParams }: { params:
     <ToastProvider>
       <PublicHeader extra={{ href: "/", label: "Scan another site" }} />
       <main className="public-replay" id="content" style={{ maxWidth: 860 }}>
-        <ScanResult scan={s} reused={reused} />
+        <ScanResult scan={s} reused={reused} token={(await params).token} />
       </main>
       <LandingFooter />
     </ToastProvider>
