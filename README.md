@@ -154,6 +154,7 @@ Do these in order. Each one is free; none needs a credit card.
    | `0004_alert_settings_and_private_replays.sql` | "Email me" and "Public replay links" switches |
    | `0005_public_scan_limits.sql` | indexes for the free scan's rate limits |
    | `0006_flow_limits.sql` | limits the database enforces itself: 25 flows per workspace, 1–25 steps, only the offered schedules, http(s) start pages |
+   | `0007_server_only_replays.sql` | replay links are read only by the web server (service role), which masks passwords and tokens before showing a run; the public key can no longer read runs directly. Deploy the web app first, then run this. |
 3. Open **Project Settings → API** and note the **Project URL**, the **anon public** key and the **service_role** key. The service role key bypasses security: only ever put it in GitHub secrets, Vercel server env and your local `.env`, never in browser code.
 4. Copy `.env.example` to `.env` in the repo root and fill in `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`, `SUPABASE_URL` and `SUPABASE_SERVICE_ROLE_KEY`.
 
@@ -236,7 +237,7 @@ Everything above is free. These are the points where "free" stops being true or 
 
 ## Security model
 
-- **Workspaces are isolated by Postgres row-level security.** The browser only ever uses the anon key; the service-role key is server-side only (Vercel API routes and the GitHub workflow). Public replay and scan links go through `get_public_run` / `get_public_scan`, which return one row for a 64-character random token and nothing else.
+- **Workspaces are isolated by Postgres row-level security.** The browser only ever uses the anon key; the service-role key is server-side only (Vercel API routes and the GitHub workflow). Public scan links go through `get_public_scan`, which returns one row for a 64-character random token and nothing else. Replay links are read on the server with `get_replay_for` (service role only, `0007`), because runs are stored as written and the page masks passwords, card numbers and tokens before anyone else sees them.
 - **Every run gets a fresh browser.** No cookies or storage carry over between customers or runs.
 - **Flows can't reach private networks.** Start pages and "go to" steps are resolved first. Requests to localhost, private ranges or the cloud metadata address (169.254.169.254) are refused before and during the run, the same as for the free scan.
 - **Secrets are masked where other people can see them.** On public replay links, share previews, Slack and email alerts: quoted values in steps that mention a password, PIN, OTP, card number or token; card-length numbers; JWTs; bearer tokens; common API key formats. Credential query parameters (`token=`, `session=`, `key=`…) are removed from network logs before they're stored. The owner's own dashboard shows the steps as written. Tests: `npm test -w @flowguard/shared`.

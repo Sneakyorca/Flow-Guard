@@ -78,27 +78,41 @@ describe("customers are kept apart", { skip: skip ?? false }, () => {
     assert.equal(one(db.as(null, "select count(*) from storage.objects")), "0");
   });
 
+  // Replay links are read by Oluso's web server only (migration 0007): it calls
+  // get_replay_for(token, viewer) with the service role, passing who is looking.
+  const replay = (viewer: string | null, token: string, field = "error_message") =>
+    one(db.admin(`select coalesce(public.get_replay_for('${token}', ${viewer ? `'${viewer}'` : "null"})->>'${field}', 'none')`));
+
   test("a replay link opens that one run for anyone while public links are on", () => {
-    const r = one(db.as(null, `select public.get_public_run('${tokenA}')->>'error_message'`));
-    assert.equal(r, "Step 4 failed");
-    assert.equal(one(db.as(null, `select coalesce(public.get_public_run('${tokenA}')->'flow'->>'workspace_id', 'hidden')`)), "hidden", "doesn't reveal the workspace");
+    assert.equal(replay(null, tokenA), "Step 4 failed");
+    assert.equal(one(db.admin(`select coalesce(public.get_replay_for('${tokenA}', null)->'flow'->>'workspace_id', 'hidden')`)), "hidden", "doesn't reveal the workspace");
   });
 
   test("with public links off, only the owner can open the replay", () => {
     db.as(A.id, `update public.workspaces set public_replays = false where id = '${A.workspace}'`);
     try {
-      assert.equal(one(db.as(null, `select public.get_public_run('${tokenA}') is null`)), "t", "anonymous");
-      assert.equal(one(db.as(B.id, `select public.get_public_run('${tokenA}') is null`)), "t", "another customer");
-      assert.equal(one(db.as(A.id, `select public.get_public_run('${tokenA}') is null`)), "f", "owner");
+      assert.equal(replay(null, tokenA), "none", "anonymous");
+      assert.equal(replay(B.id, tokenA), "none", "another customer");
+      assert.equal(replay(A.id, tokenA), "Step 4 failed", "owner");
     } finally {
       db.as(A.id, `update public.workspaces set public_replays = true where id = '${A.workspace}'`);
     }
   });
 
   test("short or guessed tokens open nothing", () => {
-    assert.equal(one(db.as(null, `select public.get_public_run('${tokenA.slice(0, 31)}') is null`)), "t");
-    assert.equal(one(db.as(null, `select public.get_public_run('') is null`)), "t");
-    assert.equal(one(db.as(null, `select public.get_public_run('%') is null`)), "t");
+    assert.equal(replay(null, tokenA.slice(0, 31)), "none");
+    assert.equal(replay(null, ""), "none");
+    assert.equal(replay(null, "%"), "none");
+  });
+
+  // Runs are stored unmasked (the owner sees them as written). Anyone holding a replay link has
+  // the token, and the public (anon) key is in every page, so the lookup must not be callable
+  // with it: otherwise passwords typed into steps can be read straight from the database.
+  test("visitors and other customers can't read a run from the database directly", () => {
+    for (const who of [null, B.id, A.id]) {
+      assert.match(db.tryAs(who, `select public.get_public_run('${tokenA}')`), /permission denied/, `get_public_run as ${who ?? "anonymous"}`);
+      assert.match(db.tryAs(who, `select public.get_replay_for('${tokenA}', '${A.id}')`), /permission denied/, `get_replay_for as ${who ?? "anonymous"}`);
+    }
   });
 });
 

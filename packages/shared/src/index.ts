@@ -331,6 +331,25 @@ const SECRET_WORDS = /\b(pass(word|code|phrase)?|pwd|pin|otp|one[- ]time|cvv|cvc
 const SENSITIVE_PARAM = /^(.*_)?(token|access_token|refresh_token|id_token|auth|authorization|key|api_?key|secret|password|passwd|pwd|session|sessionid|sid|code|signature|sig|otp|jwt|bearer|client_secret|x-amz-signature|x-goog-signature)$/i;
 const MASK = "••••••";
 
+// A typed value: a quoted run (may contain spaces) or one unquoted word.
+const VALUE = String.raw`(?:“[^”]*”|"[^"]*"|‘[^’]*’|'[^']*'|[^\s"”).;,]+)`;
+// What names the field: up to the end of the clause (stops at quotes, brackets and full stops).
+const TARGET = String.raw`([^"“”()\n.;:]{1,60})`;
+const ART = String.raw`((?:the|a|an|your|their)\s+)?`;
+// "Type X into the password field" (X may be several unquoted words: everything up to "into").
+const TYPED_INTO = new RegExp(String.raw`\b(type[sd]?|enter(?:ed|s)?|input|write|wrote|put|paste[sd]?)\s+(.+?)\s+(into|in|on)\s+${ART}${TARGET}`, "gi");
+// "Fill (in) the password field with X", "Set the password to X".
+const FILLED_WITH = new RegExp(String.raw`\b(fill(?:ed)?(?:\s+in|\s+out)?|set)\s+${ART}([^"“”()\n.;:]{1,60}?)\s+(with|to)\s+(${VALUE})`, "gi");
+// "Enter X as the password".
+const ENTERED_AS = new RegExp(String.raw`\b(type[sd]?|enter(?:ed|s)?|use[sd]?)\s+(${VALUE})\s+as\s+${ART}${TARGET}`, "gi");
+
+/** Replace a typed value with the mask, keeping its quote marks. Fresh-value placeholders stay. */
+function maskValue(v: string): string {
+  if (/^\{\{\s*[\w-]+\s*\}\}$/.test(v.trim())) return v;
+  const m = v.match(/^(["“'‘]?)[\s\S]*?(["”'’]?)$/)!;
+  return `${m[1]}${MASK}${m[2]}`;
+}
+
 /** Mask the values of credential-looking query parameters in a URL; leaves other URLs untouched. */
 export function scrubUrl(input: string): string {
   try {
@@ -360,6 +379,18 @@ export function redactSecrets(text: string): string {
     .replace(/\b(sk-ant-|sk-|gsk_|AIza|github_pat_|ghp_|sb_secret_)[A-Za-z0-9_-]{12,}/g, MASK) // provider keys
     .replace(/\b(?:\d[ -]?){12,18}\d\b/g, MASK)                                                // card / account numbers
     .replace(/https?:\/\/[^\s"'<>)]+/g, (u) => scrubUrl(u));
+  // Whatever is typed into a secret field, quoted or not, one word or several:
+  // "Type X into the password field", "Fill the PIN with X", "Enter X as the password".
+  // Works inside error messages that quote the step, too.
+  if (SECRET_WORDS.test(out)) {
+    out = out
+      .replace(TYPED_INTO, (m, verb: string, value: string, prep: string, art: string | undefined, target: string) =>
+        SECRET_WORDS.test(target) ? `${verb} ${maskValue(value)} ${prep} ${art ?? ""}${target}` : m)
+      .replace(FILLED_WITH, (m, verb: string, art: string | undefined, target: string, prep: string, value: string) =>
+        SECRET_WORDS.test(target) ? `${verb} ${art ?? ""}${target} ${prep} ${maskValue(value)}` : m)
+      .replace(ENTERED_AS, (m, verb: string, value: string, art: string | undefined, target: string) =>
+        SECRET_WORDS.test(target) ? `${verb} ${maskValue(value)} as ${art ?? ""}${target}` : m);
+  }
   // A quoted value in a sentence that talks about a password, PIN, card, token…
   // Only quoted runs WITHOUT spaces count as values: error messages nest quotes
   // (Step 1 ("Type "x" into the password field")), and matching across spaces would

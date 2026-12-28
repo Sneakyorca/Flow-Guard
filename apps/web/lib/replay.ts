@@ -24,8 +24,8 @@ interface PublicRun {
 const fmtAt = (ms: number) => `${String(Math.floor(ms / 60000)).padStart(2, "0")}:${((ms % 60000) / 1000).toFixed(3).padStart(6, "0")}`;
 
 /**
- * Resolve /replay/[runId]: `runId` is the public share token. Uses the security-definer
- * function get_public_run(token) so anonymous visitors only ever see that one run.
+ * Resolve /replay/[runId]: `runId` is the public share token. The run is read on this server
+ * only (see readRun) and masked by the page before anyone sees it.
  * Falls back to the demo incident when Supabase is not configured or the token is "482".
  */
 export async function getReplay(token: string): Promise<ReplayData | null> {
@@ -33,13 +33,13 @@ export async function getReplay(token: string): Promise<ReplayData | null> {
   const db = await getSupabaseServer();
   if (!db) return demoReplay;
 
-  const { data, error } = await db.rpc("get_public_run", { token });
+  const admin = getSupabaseAdmin();
+  const { data, error } = await readRun(db, admin, token);
   if (error || !data) return null;
   const run = data as PublicRun;
 
   let videoUrl: string | null = null;
   const shots = new Map<string, string>();
-  const admin = getSupabaseAdmin();
   if (admin && run.video_path) {
     const signed = await admin.storage.from("replays").createSignedUrl(run.video_path, 60 * 60);
     videoUrl = signed.data?.signedUrl ?? null;
@@ -100,6 +100,22 @@ export async function getReplay(token: string): Promise<ReplayData | null> {
     videoUrl,
     durationSeconds: Math.round((run.duration_ms ?? 0) / 1000),
   };
+}
+
+/**
+ * Read one run by its share token. Runs are stored unmasked, so only this server reads them
+ * (migration 0007): get_replay_for() with the service role, passing who is looking so owners
+ * can open their replays when public links are off. The page masks secrets before showing them.
+ * Until 0007 is applied (or without a service-role key), the older get_public_run() is used.
+ */
+async function readRun(db: SupabaseClient, admin: SupabaseClient | null, token: string) {
+  if (admin) {
+    const { data: { user } } = await db.auth.getUser();
+    const r = await admin.rpc("get_replay_for", { token, viewer: user?.id ?? null });
+    // PGRST202: the function doesn't exist yet (migration 0007 not applied).
+    if (r.error?.code !== "PGRST202") return r;
+  }
+  return db.rpc("get_public_run", { token });
 }
 
 /** Storage folder of a run: from its video path, else from the flow's workspace (service role, server only). */

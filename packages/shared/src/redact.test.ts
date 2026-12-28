@@ -50,3 +50,37 @@ test("recognises internal hosts", () => {
   for (const h of ["localhost", "169.254.169.254", "10.0.0.5", "printer.local", "[::1]", "app.internal"]) assert.equal(isInternalHostname(h), true, h);
   for (const h of ["shop.com", "oluso-cyan.vercel.app", "8.8.8.8"]) assert.equal(isInternalHostname(h), false, h);
 });
+
+// Values typed into secret fields, however they're written (found by the public replay test).
+test("masks a password typed without quotes", () => {
+  const out = redactSecrets("Type Hunter2025! into the password field");
+  assert.doesNotMatch(out, /Hunter2025/);
+  assert.match(out, /into the password field/);
+});
+
+test("masks a passphrase with spaces, in steps and inside error messages", () => {
+  for (const s of [
+    "Type “correct horse battery staple” into the passphrase field",
+    'Type "correct horse battery staple" into the password box and press Enter',
+    'Step 4 ("Type “correct horse battery staple” into the passphrase field") failed: field disabled',
+  ]) assert.doesNotMatch(redactSecrets(s), /horse|battery|staple/, s);
+});
+
+test("masks values in other ways of writing the same step", () => {
+  for (const s of [
+    "Fill the password field with Hunter2025!",
+    "Fill in the PIN with 4829",
+    "Set the password to “my long secret”",
+    "Enter Hunter2025! as the password",
+    "type hunter 2025 into the security code field",
+  ]) assert.doesNotMatch(redactSecrets(s), /Hunter2025|4829|my long secret|hunter 2025/i, s);
+});
+
+test("leaves values typed into ordinary fields, and fresh-value placeholders, alone", () => {
+  for (const s of [
+    "Type ada@example.com into the email field",
+    "Type “Ada Obi” into the name field",
+    "Type {{random_password}} into the password field",
+    "Fill the coupon field with SAVE10",
+  ]) assert.equal(redactSecrets(s), s);
+});

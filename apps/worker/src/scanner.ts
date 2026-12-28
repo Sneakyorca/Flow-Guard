@@ -215,12 +215,15 @@ async function visit(ctx: BrowserContext, url: string, timeout: number, consoleE
     const data = await page.evaluate((vw: number) => {
       const links = Array.from(document.querySelectorAll("a[href]"), (a) => (a as HTMLAnchorElement).href);
       const sw = document.documentElement.scrollWidth;
+      // Compare with the phone's width, not window.innerWidth: a phone browser zooms a too-wide
+      // page out to fit, which makes innerWidth grow to the page's width and hides the problem.
+      const screen = Math.min(document.documentElement.clientWidth || vw, vw);
       let offenders: string[] = [];
-      if (sw > window.innerWidth + 1) {
+      if (sw > screen + 1) {
         offenders = Array.from(document.querySelectorAll("body *"))
           .filter((el) => {
             const r = el.getBoundingClientRect();
-            return r.width > 0 && r.right > window.innerWidth + 1 && getComputedStyle(el).position !== "fixed";
+            return r.width > 0 && r.right > screen + 1 && getComputedStyle(el).position !== "fixed";
           })
           // keep outermost offenders only
           .filter((el, _i, all) => !all.some((o) => o !== el && o.contains(el)))
@@ -231,7 +234,7 @@ async function visit(ctx: BrowserContext, url: string, timeout: number, consoleE
             return `${el.tagName.toLowerCase()}${id}${cls} (right edge ${Math.round(el.getBoundingClientRect().right)}px)`;
           });
       }
-      return { links, overflow: sw > window.innerWidth + 1 ? { scroll_width: sw, viewport_width: vw, offenders } : null };
+      return { links, overflow: sw > screen + 1 ? { scroll_width: sw, viewport_width: vw, offenders } : null };
     }, VIEWPORTS.mobile.width);
     return { status, loadMs, ...data };
   } catch (err) {

@@ -1,5 +1,7 @@
 # Test report, 28 December 2026
 
+**Update, same day: bugs 1 and 2 are fixed on this branch** (see "Fixes" at the end). The tables below are the original results; the current results are in the Fixes section.
+
 Tests written against what Oluso promises shop owners, run on `main` at `54be464`. Only test shops made inside the tests were used (made-up `.example` addresses served from memory), no live keys and no real customer data. No app code was changed. Failing tests are left failing on purpose: each one is a bug.
 
 ## How to run
@@ -55,3 +57,37 @@ The isolation tests need Postgres server binaries (`initdb`); they skip themselv
 - **Real payment pages (Paystack, Flutterwave).** Only test shops that imitate them.
 - **The video can't be masked.** Card and password fields show in recordings as typed; this is by design and only documented.
 - **Sign-up, log-in and password emails** need a real Supabase project.
+
+## Fixes (bugs 1 and 2 only)
+
+**1. Passwords on public replay links and in alerts.** Two causes, both fixed:
+
+- *The masking missed values written without quotes or with spaces.* `redactSecrets` (packages/shared) now recognises how a value is typed into a secret field, quoted or not, one word or several: "Type X into the password field", "Fill the PIN with X", "Set the password to X", "Enter X as the password", also inside error messages that quote the step. Values typed into ordinary fields (email, name, coupon) and fresh-value placeholders like `{{random_password}}` are left alone. The public page, Slack alerts and emails all use this one function.
+- *The database handed the raw run to anyone holding the link.* The replay page read runs through `get_public_run(token)`, which the public (anon) key could also call directly, returning passwords unmasked (checked: three copies of the password came back). Migration `0007_server_only_replays.sql` adds `get_replay_for(token, viewer)`, callable only with the service-role key, and stops the public roles calling `get_public_run`. The web server (`apps/web/lib/replay.ts`) uses the new function and falls back to the old one until the migration is applied.
+
+**2. The free scan's phone check.** The scanner compared the page with `window.innerWidth`, which on a phone grows to the page's width when the browser zooms a too-wide page out. It now compares with the phone's width (390 px).
+
+### Results after the fixes
+
+| Suite | Tests | Passed | Failed |
+|---|---|---|---|
+| Shared unit tests (12 existing + 4 new masking tests) | 16 | 16 | 0 |
+| Worker (scan, flow, schedule, alerts, isolation; 1 new isolation test) | 51 | 45 | 6 |
+| Web (public replay masking, signed-out access) | 9 | 9 | 0 |
+| **All** | **76** | **70** | **6** |
+
+Type checks and the web build pass.
+
+Changed tests, and why: the three replay tests in `isolation.test.ts` called `get_public_run` as an anonymous visitor, which is the hole that was closed; they now call `get_replay_for` the way the website does and check the same rules. The web test's fake Supabase answers `get_replay_for` too and has a (fake) service key, so it exercises the production path. No assertion was loosened.
+
+### Still failing (not fixed, as agreed)
+
+Bugs 3–7 above, plus one the phone-check bug was hiding:
+
+| # | Severity | What happens | Test |
+|---|---|---|---|
+| 8 | Medium | **A missing page is counted twice in the free scan.** The browser logs "Failed to load resource: 404" when the scanner opens it, and the scan reports that as a JavaScript error as well as a broken link, so one broken link costs 20 points and the report wrongly says a button may not work. | scan: finds a broken link, a page too wide… (now fails at the JavaScript-error count) |
+
+### Runs saved before the fix
+
+Runs already saved keep the step text as it was written, including any password, and Slack messages and emails already sent can't be recalled. Once migration 0007 is applied, a saved run can only be read through the website, which masks it, so old replay links no longer show those passwords. The owner still sees their own steps unmasked in the app. Nothing was changed or deleted. If you want to go further, a one-off read-only check can list runs whose steps type into password or PIN fields, so those customers can be told to change that test password.

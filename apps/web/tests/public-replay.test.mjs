@@ -46,12 +46,13 @@ before(async () => {
   fake = createServer(async (req, res) => {
     let body = ""; for await (const c of req) body += c;
     res.setHeader("content-type", "application/json");
-    if (req.url.startsWith("/rest/v1/rpc/get_public_run")) return res.end(JSON.stringify(JSON.parse(body || "{}").token === TOKEN ? run : null));
+    // The server reads runs with get_replay_for (service role, migration 0007); get_public_run is the older path.
+    if (req.url.startsWith("/rest/v1/rpc/get_replay_for") || req.url.startsWith("/rest/v1/rpc/get_public_run")) return res.end(JSON.stringify(JSON.parse(body || "{}").token === TOKEN ? run : null));
     if (req.url.startsWith("/auth/v1/user")) { res.statusCode = 401; return res.end("{}"); }
     res.statusCode = 404; res.end("{}");
   });
   await new Promise((r) => fake.listen(0, "127.0.0.1", r));
-  const env = { ...process.env, NEXT_PUBLIC_SUPABASE_URL: `http://127.0.0.1:${fake.address().port}`, NEXT_PUBLIC_SUPABASE_ANON_KEY: "anon-not-real", SUPABASE_SERVICE_ROLE_KEY: "", NEXT_TELEMETRY_DISABLED: "1" };
+  const env = { ...process.env, NEXT_PUBLIC_SUPABASE_URL: `http://127.0.0.1:${fake.address().port}`, NEXT_PUBLIC_SUPABASE_ANON_KEY: "anon-not-real", SUPABASE_SERVICE_ROLE_KEY: "service-role-not-real", NEXT_TELEMETRY_DISABLED: "1" };
   const b = spawnSync("npx", ["next", "build"], { cwd: web, env, encoding: "utf8" });
   assert.equal(b.status, 0, b.stdout + b.stderr);
   server = spawn("npx", ["next", "start", "-p", String(port)], { cwd: web, env, stdio: "ignore", detached: true });
