@@ -6,7 +6,8 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "typecheck": "tsc --noEmit -p tsconfig.json"
+    "typecheck": "tsc --noEmit -p tsconfig.json",
+    "test:e2e": "node --test --test-timeout=600000 tests/*.test.mjs"
   },
   "dependencies": {
     "@flowguard/shared": "*",
