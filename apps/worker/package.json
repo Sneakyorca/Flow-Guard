@@ -11,7 +11,8 @@
     "queue": "tsx src/queue.ts",
     "install-browser": "playwright install chromium",
     "typecheck": "tsc -p tsconfig.json",
-    "scan-one": "tsx src/cli/scan-one.ts"
+    "scan-one": "tsx src/cli/scan-one.ts",
+    "test": "node --import tsx --test --test-concurrency=1 --test-timeout=600000 test/*.test.ts"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.14.0",
